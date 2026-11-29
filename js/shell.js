@@ -1,7 +1,8 @@
 ﻿// shell.js — persistent rail nav, auto-expanded active branch, shared site &
 // navigation caches, and mobile drawer.
 
-import { qs, qsa, el, slugify, projectHref, clientHref, routeSlugs } from './util.js';
+import { qs, qsa, el, slugify, projectHref, routeSlugs } from './util.js';
+const clientHref = (slug) => `/clients/${encodeURIComponent(slug)}`;
 import { supabase } from './supabase.js';
 import './work-navigation.js';
 

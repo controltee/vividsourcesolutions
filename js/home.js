@@ -1,6 +1,7 @@
 ﻿// home.js — the project grid, quiet category filter, studio synopsis, and partner marquee.
 
-import { qs, qsa, el, revealOnScroll, slugify, clientHref } from './util.js';
+import { qs, qsa, el, revealOnScroll, slugify } from './util.js';
+const clientHref = (slug) => `/clients/${encodeURIComponent(slug)}`;
 import { supabase } from './supabase.js';
 import { getSiteContent, isCacheFresh } from './shell.js';
 import { restoreWorkPosition } from './work-navigation.js';

@@ -1,7 +1,8 @@
 ﻿// project.js — one template, three renderers (gallery | deck | reel),
 // with top breadcrumb wayfinding and bottom Next Project navigation.
 
-import { qs, qsa, el, revealOnScroll, routeSlugs, slugify, projectHref, clientHref } from './util.js';
+import { qs, qsa, el, revealOnScroll, routeSlugs, slugify, projectHref } from './util.js';
+const clientHref = (slug) => `/clients/${encodeURIComponent(slug)}`;
 import { supabase } from './supabase.js';
 import { backToWorkLink, restoreWorkPosition } from './work-navigation.js';
 import { pictureFor } from './image.js';
