@@ -1,6 +1,5 @@
-/* project.css — sticky meta column + the three media renderers.
-   One template, three modes (gallery | deck | reel). Never fork this file
-   per mode; branch inside the same structure instead. */
+/* project.css — sticky meta column, rounded media frames, top breadcrumbs,
+   and sequential Next Project wayfinding. */
 
 .project {
   display: grid;
@@ -25,11 +24,6 @@
   gap: var(--space-m);
 }
 
-/* Single-column layout: the meta block sits ABOVE the media rather than beside
-   it, so sticky must be switched off or the title and description ride down
-   over the gallery/deck as you scroll. This override has to live AFTER the base
-   rule — same specificity, so source order is what decides it, and having it up
-   in the earlier media query is exactly why it never took effect. */
 @media (max-width: 1100px) {
   .project__meta {
     position: static;
@@ -37,13 +31,24 @@
   }
 }
 
-.project__back {
+/* Breadcrumb wayfinding */
+.project__crumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2xs);
   color: var(--chalk-60);
   font-size: var(--step--1);
-  align-self: flex-start;
 }
-.project__back:hover {
-  color: var(--chalk);
+.project__crumb a {
+  color: var(--chalk-60);
+  transition: color var(--dur-fast) var(--ease-out);
+}
+.project__crumb a:hover {
+  color: var(--accent-ink);
+}
+.project__crumb-sep {
+  color: var(--chalk-40);
 }
 
 .project__client {
@@ -82,9 +87,10 @@
   gap: var(--space-3xs) var(--space-2xs);
 }
 .project__services li {
-  border: 1px solid var(--moss);
-  padding: 0.15em var(--space-2xs);
-  border-radius: 2px;
+  border: 1px solid var(--border-rail);
+  background: var(--surface);
+  padding: 0.2em var(--space-2xs);
+  border-radius: 6px;
 }
 
 .project__description {
@@ -128,34 +134,36 @@
   break-inside: avoid;
   margin-bottom: var(--space-m);
   overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+  transition:
+    border-color var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out);
+}
+.gallery__item:hover {
+  border-color: var(--border-rail);
+  box-shadow: var(--shadow-card);
 }
 .gallery__item img {
   display: block;
   width: 100%;
   height: auto;
+  border-radius: 9px;
   transition:
     transform var(--dur-base) var(--ease-out),
     opacity var(--dur-fast) var(--ease-out);
 }
-/* Matched to the home card's hover, which was raised for the same reason: at
-   1.02 a poster this size barely acknowledged the pointer. The slight lift in
-   opacity separates the hovered poster from the column around it, which is the
-   cue that it opens into the lightbox. */
 .gallery__item:hover img,
 .gallery__item:focus-visible img {
-  transform: scale(1.04);
+  transform: scale(1.035);
 }
-/* :has(), not .gallery:hover — the grid has 24px column gaps, and hovering the
-   container is also true when the pointer is in a gap, which dimmed every
-   poster at once with nothing picked out. This engages only when an item is
-   actually under the pointer. Browsers without :has() simply skip the rule and
-   keep the scale on its own. */
 .gallery:has(.gallery__item:hover) .gallery__item:not(:hover) img {
-  opacity: 0.72;
+  opacity: 0.75;
 }
 .gallery__item:focus-visible {
   outline: 2px solid var(--accent-ink);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
 @media (max-width: 700px) {
@@ -165,35 +173,23 @@
 }
 
 /* ---- Mode: deck ------------------------------------------------------------- */
-/* Seamless vertical flow: slides butt directly against each other with no gap,
-   so a multi-panel case study reads as one continuous column. Width is fixed to
-   the media column; height stays natural (height: auto) so nothing is cropped —
-   panels of different heights stack cleanly. An image slide's caption is
-   deliberately not rendered in this mode (see renderDeck) because text between
-   slides breaks the seam; alt text still carries the accessible description. A
-   VIDEO does get its description, since its own controls already interrupt the
-   seam and the description is the point of having it. */
+.deck {
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+}
 .deck__item {
   width: 100%;
   margin: 0;
 }
 .deck__item img,
 .deck__item video {
-  display: block; /* also kills the inline baseline gap that would break the seam */
+  display: block;
   width: 100%;
   height: auto;
 }
 
-/* ---- Video ------------------------------------------------------------------
-   Shared by gallery, deck and reel. The SHAPE comes from the footage: project.js
-   sets aspect-ratio inline from the intrinsic size stored at upload, so a
-   vertical, square or ultrawide file each get their own box and the space is
-   held before the video loads. 16/9 here is only the fallback for a row whose
-   dimensions were never captured — it is deliberately last in the cascade, so
-   the inline value always wins.
-
-   height: auto is what lets aspect-ratio decide the height at all; a fixed
-   height would override it and letterbox everything back to one shape. */
+/* ---- Video ------------------------------------------------------------------ */
 .media-video,
 .reel {
   width: 100%;
@@ -201,32 +197,25 @@
 }
 .media-video video,
 .reel video {
-  display: block; /* also kills the inline baseline gap */
+  display: block;
   width: 100%;
   height: auto;
   aspect-ratio: 16 / 9;
-  /* --video-max is the height cap turned into a width by project.js (sizeVideo);
-     unset — dimensions unknown — this falls back to the full column. Centred,
-     because a narrowed video hard against the left of the column would read as
-     a mistake rather than as its own shape. */
   max-width: var(--video-max, 100%);
   margin-inline: auto;
-  background: var(--ink-80); /* the box is visible before the first frame */
+  border-radius: 10px;
+  background: var(--ink-80);
 }
-/* In a gallery the videos sit in a masonry column alongside the posters. */
+.deck .media-video video {
+  border-radius: 0;
+}
 .gallery .media-video {
   break-inside: avoid;
   margin-bottom: var(--space-m);
 }
-/* In a deck the slides butt together with no gap, so a video's description has
-   to supply its own breathing room rather than inheriting the seam. */
 .deck .media-video {
   margin-block-end: 0;
 }
-
-/* Held to the video's own width so the description sits under the video rather
-   than under the column, which is a different thing once a tall video has been
-   narrowed. */
 .media-video__caption {
   max-width: var(--video-max, 100%);
   margin-inline: auto;
@@ -236,17 +225,75 @@
   color: var(--chalk-60);
 }
 .deck .media-video__caption {
+  padding-inline: var(--space-m);
   padding-block: var(--space-s) var(--space-m);
 }
 
+/* ---- Sequential Next Project Footer ---------------------------------------- */
+.project__next {
+  margin-block-start: var(--space-xl);
+  padding-block-start: var(--space-l);
+  border-block-start: 1px solid var(--border-subtle);
+}
+.project__next-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-m);
+  padding: var(--space-m);
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  transition:
+    border-color var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out);
+}
+.project__next-link:hover,
+.project__next-link:focus-visible {
+  border-color: var(--border-rail);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card);
+}
+.project__next-eyebrow {
+  display: block;
+  font-size: var(--step--1);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--chalk-40);
+  margin-block-end: 2px;
+}
+.project__next-title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--step-1);
+  color: var(--chalk);
+  transition: color var(--dur-fast) var(--ease-out);
+}
+.project__next-link:hover .project__next-title {
+  color: var(--accent-ink);
+}
+.project__next-arrow {
+  flex: none;
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  color: var(--accent-ink);
+  transition: transform var(--dur-base) var(--ease-out);
+}
+.project__next-link:hover .project__next-arrow {
+  transform: translateX(5px);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .gallery__item img {
+  .gallery__item img,
+  .project__next-link,
+  .project__next-arrow {
     transition: none;
   }
   .gallery__item:hover img,
-  .gallery__item:focus-visible img {
+  .gallery__item:focus-visible img,
+  .project__next-link:hover,
+  .project__next-link:hover .project__next-arrow {
     transform: none;
   }
-  /* The dimming is a state change, not motion, so it stays — it just arrives
-     instantly rather than fading. */
 }

@@ -1,4 +1,5 @@
-/* home.css — the project grid and its banner cards. */
+/* home.css — the project grid, rounded banner cards, quiet category filter,
+   and client page header. */
 
 .pane__title {
   font-family: var(--font-display);
@@ -6,44 +7,27 @@
   font-size: var(--step-2);
   letter-spacing: -0.01em;
   color: var(--chalk);
-  margin-block-end: var(--space-l);
 }
 
-/* Empty / error state inside the pane. */
 .pane__msg {
   color: var(--chalk-40);
   font-size: var(--step-0);
 }
 
-/* ---- Studio synopsis -------------------------------------------------------
-   A compact band above the grid: enough to say who the studio is without
-   pushing the work below the fold. Measure is capped so the paragraph stays
-   readable on wide screens. No new tokens. */
-/* The measure cap lives on the paragraph, not the whole band: 62ch keeps prose
-   readable but would needlessly box in display type this large. */
+/* ---- Studio synopsis ------------------------------------------------------- */
 .home-intro {
   margin-block-end: var(--space-l);
 }
 .home-intro__title {
   font-family: var(--font-display);
   font-weight: 800;
-  /* Scaled from --step-3 rather than adding a new type token. --step-3 is
-     already fluid, so multiplying it keeps the headline proportional at every
-     width instead of overflowing small screens at a fixed size.
-     The multiplier came down with the scale: at 2.2 against the old --step-3
-     this landed near 125px, which is what made the page read as zoomed in
-     before anything else on it did. */
   font-size: calc(var(--step-3) * 2);
   letter-spacing: -0.02em;
   line-height: 1.05;
   color: var(--chalk);
-  /* Reserve the line so the band does not grow and shrink as the headline
-     types in and out, which would shove the rest of the page around. */
   min-height: 1.05em;
 }
 
-/* Typed caret. A steady block that blinks only while idle would read as two
-   competing rhythms, so it simply blinks throughout at a slow, even rate. */
 .home-intro__caret {
   display: inline-block;
   width: 0.06em;
@@ -58,10 +42,6 @@
   50.01%, 100% { opacity: 0; }
 }
 
-/* Two words crossfading in place, one at a time. Fade plus a 6px translation
-   only: nothing bounces, nothing spins, per the studio's motion rules. The
-   words are stacked absolutely so the band's height never shifts as they
-   swap, which would otherwise nudge the whole grid on every cycle. */
 .home-intro__cycle {
   position: relative;
   height: 1.3em;
@@ -95,7 +75,7 @@
   margin-block-start: var(--space-xs);
   color: var(--chalk-60);
   font-size: var(--step-0);
-  line-height: 1.5;
+  line-height: 1.55;
 }
 .home-intro__actions {
   display: flex;
@@ -108,9 +88,11 @@
   color: var(--chalk);
   border-block-end: 1px solid var(--chalk);
   padding-block-end: 2px;
+  transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
 }
 .home-intro__more {
   color: var(--chalk-60);
+  transition: color var(--dur-fast) var(--ease-out);
 }
 .home-intro__more:hover,
 .home-intro__cta:hover {
@@ -123,27 +105,68 @@
   outline-offset: 3px;
 }
 
-/* The grid heading is secondary to the synopsis now, so it sits smaller than
-   the band's title while keeping the same family and spacing rhythm. */
-.home-intro + .pane__title {
+/* ---- Work Header & Quiet Editorial Filter Bar ---------------------------- */
+.work-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-s) var(--space-l);
+  margin-block-end: var(--space-l);
+  padding-block-end: var(--space-xs);
+  border-block-end: 1px solid var(--border-subtle);
+}
+.home-intro + .work-bar .pane__title {
   font-size: var(--step-1);
   color: var(--chalk-60);
 }
+.work-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs) var(--space-m);
+}
+.work-filter[hidden] {
+  display: none;
+}
+.work-filter__btn {
+  position: relative;
+  padding-block: 2px;
+  font-family: var(--font-body);
+  font-size: var(--step--1);
+  color: var(--chalk-60);
+  transition: color var(--dur-fast) var(--ease-out);
+}
+.work-filter__btn::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -2px;
+  height: 1.5px;
+  background: var(--accent-ink);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--dur-base) var(--ease-out);
+}
+.work-filter__btn:hover {
+  color: var(--chalk);
+}
+.work-filter__btn.is-active {
+  color: var(--accent-ink);
+  font-weight: 500;
+}
+.work-filter__btn.is-active::after {
+  transform: scaleX(1);
+}
+.work-filter__btn:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 3px;
+}
 
-/* ---- Client logo marquee ---------------------------------------------------
-   One continuous drift. The track holds the logo list TWICE (duplicated in
-   home.js) and translates by exactly -50%, so the second copy lands where the
-   first began and the loop has no visible seam or jump.
-
-   Speed is set from --marquee-duration, which home.js computes from the number
-   of logos so the pixels-per-second rate stays constant whether there are four
-   logos or forty. A fixed duration would make a long list race. */
-/* Sits below the work grid, so the separation it needs is above it, not below.
-   A top border makes it read as a closing band rather than a stray strip. */
+/* ---- Client logo marquee --------------------------------------------------- */
 .marquee {
   margin-block-start: var(--space-xl);
   padding-block-start: var(--space-l);
-  border-block-start: 1px solid var(--ink-60);
+  border-block-start: 1px solid var(--border-subtle);
 }
 .marquee__heading {
   font-size: var(--step-0);
@@ -156,20 +179,16 @@
 }
 .marquee__viewport {
   overflow: hidden;
-  /* Fades the logos out at both edges instead of clipping them mid-mark. */
   mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
 }
 .marquee__track {
   display: flex;
   align-items: center;
-  /* Scaled with the logos below. --space-xl beside marks this size left holes
-     big enough to read as gaps in the strip rather than as spacing. */
   gap: var(--space-l);
   width: max-content;
   animation: marquee-drift var(--marquee-duration, 40s) linear infinite;
 }
-/* Pausing on hover lets someone actually look at a logo they recognised. */
 .marquee__viewport:hover .marquee__track,
 .marquee__track:focus-within {
   animation-play-state: paused;
@@ -180,30 +199,16 @@
   align-items: center;
 }
 .marquee__item img {
-  /* Sized as a supporting band, not as artwork. This has been walked down
-     twice now — 11vw/12rem shouted, 9vw/10rem still pulled the eye off the
-     work above it. At 6vw/6.5rem the marks are comfortably legible and the
-     strip reads as what it is: closing credits under the projects. Kept fluid
-     so a phone is not eaten by a fixed size. */
   height: clamp(1.8rem, 3.2vw, 3.6rem);
   width: auto;
-  /* Down with the height, so a wide wordmark cannot claim the width the old
-     size allowed it and reintroduce the imbalance from the other direction. */
   max-width: min(11rem, 26vw);
   object-fit: contain;
-  /* Logos render in their OWN colours (2026-08-09). This strip used to crush
-     every mark to one flat tone — brightness(0) to solid black, then invert(1)
-     to pure white on the dark ground, stopping at black on the pale one. That
-     made a tidy monochrome band, but it also threw away the thing a client
-     recognises their mark by, and a two-colour logo arrived as a silhouette.
-     No filter now: whatever was uploaded is what shows.
-
-     The trade this reintroduces: a mark drawn in near-black ink on a
-     transparent background has little contrast against the dark ground. The
-     fix is a light-background export of that logo in the admin, not a filter
-     here — a filter cannot brighten one mark without flattening every other. */
+  opacity: 0.92;
+  transition: transform var(--dur-base) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
+}
+.marquee__item:hover img {
   opacity: 1;
-  transition: transform var(--dur-base) var(--ease-out);
+  transform: scale(1.05);
 }
 @keyframes marquee-drift {
   from { transform: translateX(0); }
@@ -213,48 +218,54 @@
 /* ---- Grid --------------------------------------------------------------- */
 .project-grid {
   display: grid;
-  /* 320px fitted three cards across a desktop pane, which is what left the
-     grid looking like a few oversized tiles rather than a body of work. At
-     200px the same pane holds five, which is the density the studio's work
-     actually reads best at. */
-  grid-template-columns: repeat(auto-fill, minmax(164px, 1fr));
-  gap: var(--space-m);
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: var(--space-l) var(--space-m);
 }
 
-/* ---- Card --------------------------------------------------------------- */
+/* ---- Card & Rounded Frame ----------------------------------------------- */
 .project-card {
   display: block;
   color: var(--chalk);
+  transition: transform 0.4s var(--ease-out);
+}
+.project-card:hover {
+  transform: translateY(-3px);
+}
+
+.project-card__frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  transition:
+    border-color 0.35s var(--ease-out),
+    box-shadow 0.45s var(--ease-out);
+}
+.project-card:hover .project-card__frame,
+.project-card:focus-visible .project-card__frame {
+  border-color: var(--border-rail);
+  box-shadow: var(--shadow-card);
 }
 
 .project-card__picture {
   display: block;
-  overflow: hidden; /* clips the hover scale */
-  background: var(--ink-80); /* holds the space while the image loads */
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--ink-80);
 }
 
-/* Two shapes: pictureFor returns a <picture> wrapping an <img> when it can build
-   a srcset, and a BARE <img> carrying the class itself when the source
-   dimensions are unknown — which is the case for a client banner uploaded by
-   the old admin. Without the second selector that image keeps its natural size
-   (capped only by the reset's max-width) and a narrow banner fails to fill the
-   card while every other card does. */
 .project-card__picture img,
 img.project-card__picture {
   display: block;
   width: 100%;
   height: auto;
   object-fit: cover;
-  transition: transform var(--dur-base) var(--ease-out);
+  border-radius: 9px;
+  transition: transform 0.6s var(--ease-out);
+  will-change: transform;
 }
 
-/* Hover: the image pushes in, the text answers.
-   A 1.02 scale on its own was below the threshold where a card reads as
-   responding at all — on a large banner that is two or three pixels of travel.
-   The scale is firmer now, and the title picks up the accent with a rule that
-   wipes in beneath it, so the whole card acknowledges the pointer as one
-   gesture instead of one corner of it twitching. Still only scale, colour and
-   a wipe: nothing bounces, nothing rotates. */
 .project-card:hover .project-card__picture img,
 .project-card:hover img.project-card__picture,
 .project-card:focus-visible .project-card__picture img,
@@ -262,67 +273,82 @@ img.project-card__picture {
   transform: scale(1.04);
 }
 
-/* ---- Client card ---------------------------------------------------------
-   A repeat client collapses into one card on the grid (see groupByClient in
-   home.js). It reuses the project card wholesale — same picture, same hover —
-   and adds only a count chip, so the grid stays one visual system rather than
-   growing a second card style. */
-.project-card__frame {
-  position: relative;
-}
+/* Quiet hover-only count badge (top-right, invisible at rest) */
 .project-card__count {
   position: absolute;
-  inset-block-end: var(--space-2xs);
-  inset-inline-start: var(--space-2xs);
-  padding: var(--space-3xs) var(--space-2xs);
-  background: var(--ink);
+  inset-block-start: var(--space-2xs);
+  inset-inline-end: var(--space-2xs);
+  padding: 2px 8px;
+  background: var(--pill-bg);
   color: var(--chalk);
-  border: 1px solid var(--chalk-40);
-  border-radius: 2px;
-  font-family: var(--font-display);
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-family: var(--font-body);
   font-weight: 500;
-  font-size: var(--step--1);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 0.66rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
 }
-/* Two hairlines peeking out behind the picture: the card reads as a stack of
-   work before the count is even read. Offset only, no rotation — nothing in
-   this studio's motion or layout language tilts. */
-.project-card--client .project-card__frame::before,
-.project-card--client .project-card__frame::after {
+.project-card:hover .project-card__count,
+.project-card:focus-visible .project-card__count {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Stacked hairlines peeking below repeat-client cards */
+.project-card--client {
+  position: relative;
+  margin-block-end: var(--space-2xs);
+}
+.project-card--client .project-card__stack::before,
+.project-card--client .project-card__stack::after {
   content: "";
   position: absolute;
-  inset-inline: 0;
+  inset-inline: 6px;
   bottom: -4px;
   height: 1px;
   background: var(--chalk-40);
+  opacity: 0.55;
+  transition: opacity var(--dur-fast) var(--ease-out);
 }
-.project-card--client .project-card__frame::after {
+.project-card--client .project-card__stack::after {
   bottom: -8px;
-  inset-inline: var(--space-2xs);
-  background: var(--chalk-40);
-  opacity: 0.5;
+  inset-inline: 12px;
+  opacity: 0.3;
 }
-.project-card--client {
-  margin-block-end: var(--space-2xs); /* room for the stacked hairlines */
+.project-card--client:hover .project-card__stack::before,
+.project-card--client:hover .project-card__stack::after {
+  opacity: 0.85;
+}
+.project-card__stack {
+  position: relative;
 }
 
 .project-card__text {
   margin-block-start: var(--space-xs);
 }
+.project-card__title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2xs);
+}
 .project-card__title {
   font-family: var(--font-display);
   font-weight: 500;
   font-size: var(--step-1);
-  line-height: 1.15;
-  /* inline-block so the rule below is the width of the TEXT, not of the card:
-     a hairline running the full column would read as a divider. */
+  line-height: 1.2;
   display: inline-block;
   color: var(--chalk);
   transition: color var(--dur-fast) var(--ease-out);
 }
-/* The rule that wipes in under the title on hover. transform on a
-   pseudo-element, so it costs nothing and never reflows the card. */
 .project-card__title::after {
   content: "";
   display: block;
@@ -332,6 +358,21 @@ img.project-card__picture {
   transform: scaleX(0);
   transform-origin: left;
   transition: transform var(--dur-base) var(--ease-out);
+}
+.project-card__arrow {
+  flex: none;
+  font-size: var(--step--1);
+  color: var(--accent-ink);
+  opacity: 0;
+  transform: translate(-3px, 2px);
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
+}
+.project-card:hover .project-card__arrow,
+.project-card:focus-visible .project-card__arrow {
+  opacity: 1;
+  transform: translate(0, 0);
 }
 .project-card:hover .project-card__title,
 .project-card:focus-visible .project-card__title {
@@ -350,8 +391,6 @@ img.project-card__picture {
 .project-card:hover .project-card__summary {
   color: var(--chalk);
 }
-/* The client card's summary lists every project title, which can run long. Two
-   lines is enough to show what's inside; the client page has the full list. */
 .project-card--client .project-card__summary {
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -360,20 +399,24 @@ img.project-card__picture {
   overflow: hidden;
 }
 
-/* ---- Client page header --------------------------------------------------
-   client.html reuses this stylesheet for the grid and cards; this is the only
-   block it adds. */
+/* ---- Client page header -------------------------------------------------- */
 .client-head {
   margin-block-end: var(--space-l);
 }
-.client-head__back {
-  display: inline-block;
+.client-head__crumb {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
   margin-block-end: var(--space-s);
   color: var(--chalk-60);
   font-size: var(--step--1);
 }
-.client-head__back:hover {
-  color: var(--chalk);
+.client-head__crumb a {
+  color: var(--chalk-60);
+  transition: color var(--dur-fast) var(--ease-out);
+}
+.client-head__crumb a:hover {
+  color: var(--accent-ink);
 }
 .client-head__eyebrow {
   color: var(--chalk-40);
@@ -397,15 +440,14 @@ img.project-card__picture {
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
-/* The client's own banner, set in the admin's Clients tab. Only rendered when
-   one exists — without it the page opens on the heading, as it did before. */
 .client-head__banner {
   display: block;
   margin-block-end: var(--space-m);
-  background: var(--ink-80); /* holds the space while the image loads */
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  background: var(--ink-80);
 }
-/* Both shapes: pictureFor returns a <picture> when it can build a srcset, and a
-   bare <img> (carrying the class itself) when the dimensions are unknown. */
 .client-head__banner img,
 img.client-head__banner {
   display: block;
@@ -413,44 +455,36 @@ img.client-head__banner {
   height: auto;
   max-height: 26rem;
   object-fit: cover;
+  border-radius: 10px;
 }
 .client-head__summary {
   max-width: 62ch;
   margin-block-start: var(--space-xs);
   color: var(--chalk-60);
   font-size: var(--step-0);
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
-/* Focus ring on the whole card, clearly visible in both themes. */
 .project-card:focus-visible {
   outline: 2px solid var(--accent-ink);
-  outline-offset: 2px;
+  outline-offset: 4px;
+  border-radius: 10px;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .project-card,
   .project-card__picture img,
-  img.project-card__picture {
+  img.project-card__picture,
+  .project-card__title,
+  .project-card__summary,
+  .project-card__title::after,
+  .project-card__count,
+  .project-card__arrow,
+  .work-filter__btn::after,
+  .marquee__item img {
     transition: none;
-  }
-  .project-card:hover .project-card__picture img,
-  .project-card:hover img.project-card__picture,
-  .project-card:focus-visible .project-card__picture img,
-  .project-card:focus-visible img.project-card__picture {
     transform: none;
   }
-  /* The colour change stays — it is the hover cue that carries when motion is
-     off — but the rule appears rather than wiping in. */
-  .project-card__title,
-  .project-card__summary {
-    transition: none;
-  }
-  .project-card__title::after {
-    transition: none;
-  }
-  /* No looping motion: the first word simply stays put. The second is removed
-     rather than stacked on top of it, since both would otherwise sit at the
-     same absolute position and overlap. */
   .home-intro__word {
     animation: none;
     position: static;
@@ -463,12 +497,9 @@ img.client-head__banner {
   .home-intro__cycle {
     height: auto;
   }
-  /* No typing and no blink: home.js writes the full headline straight out. */
   .home-intro__caret {
     display: none;
   }
-  /* The marquee stops drifting and becomes a plain wrapped row, so every logo
-     is still reachable rather than parked off-screen mid-scroll. */
   .marquee__track {
     animation: none;
     flex-wrap: wrap;
@@ -478,8 +509,5 @@ img.client-head__banner {
   .marquee__viewport {
     mask-image: none;
     -webkit-mask-image: none;
-  }
-  .marquee__item img {
-    transition: none;
   }
 }
