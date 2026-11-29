@@ -1,12 +1,5 @@
-// client.js — one client's body of work. Reached from the grouped card on the
-// home grid and from the client label in the rail.
-//
-// Routing: `/clients/<slug>`, where the slug is slugify(client.name).
-// Legacy `client.html?c=<slug>` links also work. The live `clients` table has
-// no slug column and CLAUDE.md keeps migrations
-// additive and manual, so the slug is derived rather than stored: this page
-// pulls the (small) client list and matches on the slugified name. A raw client
-// id also resolves, which keeps any hand-written link working.
+// client.js — one client's body of work, with breadcrumb wayfinding and
+// category eyebrows on multi-discipline client portfolios.
 
 import { qs, qsa, el, revealOnScroll, slugify, routeSlugs } from './util.js';
 import { supabase } from './supabase.js';
@@ -16,8 +9,6 @@ import { projectCard, cardSkeletons } from './project-card.js';
 
 const pane = qs('#pane');
 
-// Styled with the client-head classes rather than project.css's .project__empty
-// so this page keeps to the one stylesheet it loads.
 function notFound(heading, message) {
   document.title = `${heading} · Control Tee`;
   pane.replaceChildren(
@@ -43,8 +34,6 @@ function skeleton() {
   );
 }
 
-// select('*') rather than a named column list, so this page keeps working
-// whether or not sql/006 (the client banner columns) has been applied yet.
 async function resolveClient(key) {
   const { data, error } = await supabase.from('clients').select('*');
   if (error) throw error;
@@ -64,28 +53,14 @@ async function load() {
     return;
   }
 
-  // select('*') rather than a named column list, for the same reason the client
-  // query above uses it: `client_sort_order` arrives with sql/008, and PostgREST
-  // errors on a column it has not seen rather than ignoring it. Naming it would
-  // break this page outright wherever that migration has not run. This is one
-  // client's projects — a handful of rows — so the extra columns cost nothing.
   const [cats, projs] = await Promise.all([
-    supabase.from('categories').select('id, sort_order'),
+    supabase.from('categories').select('id, name, sort_order'),
     supabase.from('projects').select('*').eq('is_published', true).eq('client_id', client.id),
   ]);
   if (projs.error) throw projs.error;
 
-  const catOrder = new Map((cats.data || []).map((c) => [c.id, c.sort_order ?? 0]));
+  const catMap = new Map((cats.data || []).map((c) => [c.id, c]));
 
-  // Order of preference:
-  //   1. client_sort_order — a position within THIS client, set in the admin.
-  //      Independent of category, so a client's work can be sequenced the way
-  //      the story reads rather than the way it happens to be filed.
-  //   2. category order, then position within the category — what this page
-  //      did before sql/008, and still the answer for any project that has no
-  //      client position yet (a new one, or a database without the migration).
-  // A project with no client position sorts AFTER the ones that have one, so a
-  // newly added project lands at the end instead of jumping to the front.
   const byClientOrder = (a, b) => {
     const ao = a.client_sort_order;
     const bo = b.client_sort_order;
@@ -93,24 +68,16 @@ async function load() {
     if (ao != null) return -1;
     if (bo != null) return 1;
     return (
-      (catOrder.get(a.category_id) ?? 999) - (catOrder.get(b.category_id) ?? 999) ||
+      (catMap.get(a.category_id)?.sort_order ?? 999) - (catMap.get(b.category_id)?.sort_order ?? 999) ||
       (a.sort_order ?? 0) - (b.sort_order ?? 0) ||
       a.title.localeCompare(b.title)
     );
   };
 
   const projects = (projs.data || []).filter((p) => p.slug).sort(byClientOrder);
-
-  // The heading matches the home card (card_title when set); the tab title and
-  // the URL stay on the canonical name.
   const heading = client.card_title?.trim() || client.name;
   document.title = `${client.name} · Control Tee`;
 
-  // The WIDE banner, which is this page's own image — `banner_url` is no longer
-  // shared with the home card, which has its own `cover_url` since sql/009. The
-  // two shapes are different enough (a page-width header against a card) that
-  // one file cropped for both served neither. Decorative: the h1 right below it
-  // already names the client, so alt would only repeat it.
   let banner = null;
   if (client.banner_url) {
     banner = pictureFor(client.banner_url, client.banner_w, client.banner_h, {
@@ -122,10 +89,18 @@ async function load() {
     banner.classList.add('client-head__banner');
   }
 
+  const crumb = el(
+    'nav',
+    { class: 'client-head__crumb', 'aria-label': 'Breadcrumb' },
+    el('a', { href: '/#work-heading' }, 'Work'),
+    el('span', { 'aria-hidden': 'true' }, '/'),
+    el('span', {}, 'Clients')
+  );
+
   const head = el(
     'header',
     { class: 'client-head' },
-    backToWorkLink({ class: 'client-head__back' }),
+    crumb,
     banner,
     el('p', { class: 'client-head__eyebrow' }, 'Client'),
     el('h1', { class: 'client-head__title' }, heading),
@@ -143,7 +118,15 @@ async function load() {
     ? el(
         'div',
         { class: 'project-grid' },
-        ...projects.map((p, i) => projectCard(p, { eager: i < 4, priority: i === 0 }))
+        ...projects.map((p, i) => {
+          const card = projectCard(p, {
+            eager: i < 4,
+            priority: i === 0,
+            category: catMap.get(p.category_id)?.name || null,
+          });
+          card.style.setProperty('--stagger', `${Math.min(i, 6) * 55}ms`);
+          return card;
+        })
       )
     : el('p', { class: 'pane__msg' }, 'No published work for this client yet.');
 

@@ -1,7 +1,7 @@
-﻿// project.js — one template, three renderers (gallery | deck | reel), switched
-// on project.layout. Never fork this into per-layout HTML files.
+﻿// project.js — one template, three renderers (gallery | deck | reel),
+// with top breadcrumb wayfinding and bottom Next Project navigation.
 
-import { qs, qsa, el, revealOnScroll, routeSlugs } from './util.js';
+import { qs, qsa, el, revealOnScroll, routeSlugs, slugify, projectHref, clientHref } from './util.js';
 import { supabase } from './supabase.js';
 import { backToWorkLink, restoreWorkPosition } from './work-navigation.js';
 import { pictureFor } from './image.js';
@@ -9,7 +9,6 @@ import { openLightbox } from './lightbox.js';
 
 const pane = qs('#pane');
 
-// Skeleton shown while the project + its media load.
 function projectSkeleton() {
   pane.replaceChildren(
     el(
@@ -43,6 +42,25 @@ function notFound(heading, message) {
   );
 }
 
+function renderBreadcrumbs(project) {
+  const parts = [el('a', { href: '/#work-heading' }, 'Work')];
+
+  if (project.categories?.name && project.categories?.slug) {
+    parts.push(el('span', { 'aria-hidden': 'true' }, '/'));
+    parts.push(
+      el('a', { href: `/?cat=${encodeURIComponent(project.categories.slug)}#work-heading` }, project.categories.name)
+    );
+  }
+
+  if (project.clients?.name) {
+    const clientSlug = slugify(project.clients.name) || String(project.client_id);
+    parts.push(el('span', { 'aria-hidden': 'true' }, '/'));
+    parts.push(el('a', { href: clientHref(clientSlug) }, project.clients.name));
+  }
+
+  return el('nav', { class: 'project__crumb', 'aria-label': 'Breadcrumb' }, ...parts);
+}
+
 function renderMeta(project) {
   const facts = [];
   facts.push(
@@ -55,10 +73,10 @@ function renderMeta(project) {
     facts.push(el('div', {}, el('dt', {}, 'Category'), el('dd', {}, project.categories.name)));
   }
 
-  const meta = el(
+  return el(
     'div',
     { class: 'project__meta' },
-    backToWorkLink({ class: 'project__back' }),
+    renderBreadcrumbs(project),
     project.clients?.name ? el('p', { class: 'project__client' }, project.clients.name) : null,
     el('h1', { class: 'project__title' }, project.title),
     el('dl', { class: 'project__facts' }, ...facts),
@@ -77,54 +95,17 @@ function renderMeta(project) {
         )
       : null
   );
-  return meta;
 }
 
 // --- Video -------------------------------------------------------------------
-// A tall film at the media column's full width runs well past the bottom of the
-// screen — a 9:16 cut in a 735px column is over 1300px high, so the controls are
-// off-screen the moment it starts. This is the ceiling on how tall a video may
-// get, in vh.
 const VIDEO_MAX_VH = 78;
 
-/** Gives a <video> the shape of its own footage.
- *
- * aspect-ratio holds the box before a byte arrives, so nothing shifts. The
- * height cap is expressed as a WIDTH, in --video-max on the figure: capping
- * height directly would leave the box at full width with the picture
- * letterboxed inside it, whereas narrowing the box keeps it filled and simply
- * makes a tall video smaller. The width is derived from the same ratio, so the
- * cap costs nothing on anything wider than about 4:3 and never crops.
- *
- * It goes on the FIGURE rather than the video because the description has to
- * match: a caption running the full column width under a video narrowed to half
- * of it reads as belonging to something else.
- *
- * Both are skipped when the dimensions are unknown — an old row, or a codec the
- * uploading browser could not read. css/project.css then falls back to 16:9 at
- * full width. */
 function sizeVideo(figure, video, m) {
   if (!m.width || !m.height) return;
   video.style.aspectRatio = `${m.width} / ${m.height}`;
   figure.style.setProperty('--video-max', `calc(${VIDEO_MAX_VH}vh * ${m.width} / ${m.height})`);
 }
 
-/** A video plus its description, used by gallery and deck alike.
- *
- * ANY ASPECT RATIO. The intrinsic size is written by the admin when the file is
- * uploaded, and is set here as a CSS aspect-ratio so the box is the shape of the
- * footage — vertical, square, ultrawide — and holds its space before a single
- * byte of video arrives. Nothing is cropped and nothing shifts.
- *
- * The dimensions can legitimately be missing: an old row, or a codec the
- * uploading browser could not decode to read them. 16:9 is the fallback, set in
- * css/project.css, so the worst case is a letterboxed box rather than a
- * collapsed one.
- *
- * `caption` is the description typed in the admin. Unlike an image caption it
- * IS rendered in deck mode: a video already interrupts that mode's seamless
- * column with its own controls, so the argument for keeping text out between
- * slides does not apply to it. */
 function videoFigure(m, { eager = false } = {}) {
   const video = el('video', {
     src: m.media_url,
@@ -146,13 +127,6 @@ function videoFigure(m, { eager = false } = {}) {
 // --- Mode: gallery -----------------------------------------------------------
 function renderGallery(media, title) {
   const container = el('div', { class: 'gallery' });
-
-  // The lightbox is an IMAGE viewer, so it is built from the images alone. That
-  // is also why the index passed to openLightbox is the image's position in
-  // this filtered list and not its position in `media` — with a video partway
-  // down a gallery the two disagree, and clicking a poster would open its
-  // neighbour. Videos play in place instead: putting a <video> behind a click
-  // that opens a modal only puts a step between the visitor and the play button.
   const images = media.filter((m) => m.kind !== 'video');
   const lightboxItems = images.map((m, i) => ({
     src: m.media_url,
@@ -184,9 +158,6 @@ function renderGallery(media, title) {
 function renderDeck(media, title) {
   const container = el('div', { class: 'deck' });
   media.forEach((m, i) => {
-    // A video is the one thing in this mode that gets its description rendered
-    // — see videoFigure. It also carries its own aspect ratio, which a slide
-    // does not need because an image's own height already sets one.
     if (m.kind === 'video') {
       const figure = videoFigure(m, { eager: i < 2 });
       figure.classList.add('deck__item');
@@ -198,16 +169,13 @@ function renderDeck(media, title) {
       sizes: '(max-width: 1100px) 100vw, 70vw',
       loading: i < 2 ? 'eager' : 'lazy',
     });
-    // No figcaption for a SLIDE in deck mode: text between slides breaks the
-    // seamless flow this layout exists for. The caption stays in the DB and
-    // still shows in gallery mode; alt carries the accessible description.
     const figure = el('figure', { class: 'deck__item reveal' }, media_el);
     container.append(figure);
   });
   return container;
 }
 
-// --- Mode: reel ----------------------------------------------------------------
+// --- Mode: reel --------------------------------------------------------------
 function renderReel(media, project) {
   const videoRow = media.find((m) => m.kind === 'video');
   if (!videoRow) {
@@ -217,8 +185,6 @@ function renderReel(media, project) {
       el('p', { class: 'pane__msg' }, 'Video coming soon.')
     );
   }
-  // Videos ARE hosted from Supabase Storage now — uploaded from the admin's
-  // gallery manager alongside the images, same bucket, same row shape.
   const video = el('video', {
     src: videoRow.media_url,
     poster: project.cover_url || false,
@@ -233,10 +199,51 @@ function renderReel(media, project) {
     video,
     videoRow.caption ? el('figcaption', { class: 'media-video__caption' }, videoRow.caption) : null
   );
-  // The project's own aspect ratio, so a vertical reel is not letterboxed into
-  // a widescreen box and nothing shifts once the file starts loading.
   sizeVideo(figure, video, videoRow);
   return figure;
+}
+
+// --- Next Project Wayfinding -------------------------------------------------
+async function renderNextProject(currentProject) {
+  const [cats, projs] = await Promise.all([
+    supabase.from('categories').select('id, name, sort_order'),
+    supabase
+      .from('projects')
+      .select('id, title, slug, category_id, sort_order, categories(name)')
+      .eq('is_published', true),
+  ]);
+  if (cats.error || projs.error || !projs.data?.length) return null;
+
+  const catOrder = new Map((cats.data || []).map((c) => [c.id, c.sort_order ?? 0]));
+  const ordered = projs.data
+    .filter((p) => p.slug)
+    .sort(
+      (a, b) =>
+        (catOrder.get(a.category_id) ?? 999) - (catOrder.get(b.category_id) ?? 999) ||
+        (a.sort_order ?? 0) - (b.sort_order ?? 0) ||
+        a.title.localeCompare(b.title)
+    );
+
+  if (ordered.length < 2) return null;
+  const idx = ordered.findIndex((p) => p.slug === currentProject.slug);
+  if (idx === -1) return null;
+  const next = ordered[(idx + 1) % ordered.length];
+
+  const label = next.categories?.name
+    ? `Next project · ${next.categories.name}`
+    : 'Next project';
+
+  return el(
+    'a',
+    { class: 'project-next reveal', href: projectHref(next.slug) },
+    el(
+      'div',
+      {},
+      el('span', { class: 'project-next__eyebrow' }, label),
+      el('span', { class: 'project-next__title' }, next.title)
+    ),
+    el('span', { class: 'project-next__arrow', 'aria-hidden': 'true' }, '→')
+  );
 }
 
 // --- Boot --------------------------------------------------------------------
@@ -249,7 +256,7 @@ async function loadProject() {
 
   const { data: project, error } = await supabase
     .from('projects')
-    .select('*, categories(name), clients(name)')
+    .select('*, categories(id, name, slug), clients(name)')
     .eq('slug', slug)
     .single();
 
@@ -260,11 +267,14 @@ async function loadProject() {
 
   document.title = `${project.title} · Control Tee`;
 
-  const { data: media, error: mediaError } = await supabase
-    .from('project_media')
-    .select('media_url, width, height, alt, caption, kind, sort_order')
-    .eq('project_id', project.id)
-    .order('sort_order');
+  const [{ data: media, error: mediaError }, nextCard] = await Promise.all([
+    supabase
+      .from('project_media')
+      .select('media_url, width, height, alt, caption, kind, sort_order')
+      .eq('project_id', project.id)
+      .order('sort_order'),
+    renderNextProject(project).catch(() => null),
+  ]);
 
   if (mediaError) console.error('[project] gallery failed to load:', mediaError);
 
@@ -275,7 +285,9 @@ async function loadProject() {
   else mediaEl = renderGallery(mediaList, project.title);
   mediaEl.classList.add('project__media');
 
-  pane.replaceChildren(el('div', { class: 'project' }, renderMeta(project), mediaEl));
+  const rightCol = el('div', { class: 'project__media' }, mediaEl, nextCard);
+
+  pane.replaceChildren(el('div', { class: 'project' }, renderMeta(project), rightCol));
   revealOnScroll(qsa('.reveal', pane));
   restoreWorkPosition();
 }
