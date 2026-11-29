@@ -1,31 +1,10 @@
-/* shell.css — the persistent layout: rail + pane, and the mobile drawer.
-   This is identical on every page. Only the pane changes. */
+/* shell.css — the persistent layout: rail + pane, mobile drawer,
+   rounded banner framing, and refined motion curves. */
 
-/* ---- Page transitions ----------------------------------------------------
-   Navigation used to be a hard cut: this is a multi-page site, so every link
-   tore the document down and painted a new one with no continuity at all.
-   Cross-document view transitions soften that with no JS and no build step.
-
-   This deliberately cross-fades the ROOT rather than giving .pane its own
-   view-transition-name. A named element is snapshotted at its FULL height, and
-   a deck project page is a column of 1920px-wide slides at natural height —
-   tens of thousands of pixels, well past the point where the snapshot texture
-   is reliable. The root snapshot is viewport-sized whatever the page height,
-   so it cannot hit that. Nothing is lost visually: the rail is identical on
-   every page, so cross-fading it is invisible, and opacity-only means it never
-   moves — which is the persistent-shell rule in CLAUDE.md.
-
-   Browsers without view transitions ignore the at-rule and navigate as before;
-   they get the @supports fallback instead, so the two never both run. */
 @view-transition {
   navigation: auto;
 }
 
-/* The outgoing page leaves quickly and the incoming one takes its time — the
-   asymmetry is what stops a cross-fade reading as a dissolve. Both carry a
-   short drift and a soft blur so the change is something you watch happen
-   rather than something you notice afterwards. Transforms here are safe on the
-   root snapshot, which is viewport-sized whatever the page height (see above).*/
 ::view-transition-old(root) {
   animation: page-fade-out var(--dur-base) var(--ease-out) both;
 }
@@ -36,8 +15,8 @@
 @keyframes page-fade-in {
   from {
     opacity: 0;
-    transform: translateY(16px);
-    filter: blur(7px);
+    transform: translateY(14px);
+    filter: blur(6px);
   }
   to {
     opacity: 1;
@@ -48,13 +27,11 @@
 @keyframes page-fade-out {
   to {
     opacity: 0;
-    transform: translateY(-8px);
-    filter: blur(5px);
+    transform: translateY(-6px);
+    filter: blur(4px);
   }
 }
 
-/* Fallback only. Here the pane can lift as well as fade: this is a plain CSS
-   animation on one element, with none of the snapshot constraints above. */
 @supports not (view-transition-name: none) {
   .pane {
     animation: pane-enter var(--dur-slow) var(--ease-entrance) both;
@@ -62,8 +39,8 @@
   @keyframes pane-enter {
     from {
       opacity: 0;
-      transform: translateY(18px);
-      filter: blur(6px);
+      transform: translateY(16px);
+      filter: blur(5px);
     }
     to {
       opacity: 1;
@@ -82,20 +59,15 @@ body {
   font-weight: 400;
 }
 
-/* Keyboard-only skip link. */
 .skip-link {
   position: absolute;
   left: var(--space-2xs);
   top: -5rem;
   z-index: 100;
   background: var(--paper);
-  /* Was var(--ink), which is the page GROUND and flips to the warm off-white on
-     the light theme — leaving this pale-on-yellow and effectively unreadable
-     for the keyboard visitors it exists for. --moss is a brand colour, not a
-     ground, so it stays dark in both themes. Fixed 2026-08-09 alongside the
-     intro panel's button, which was about to inherit the same mistake. */
   color: var(--moss);
   padding: var(--space-2xs) var(--space-s);
+  border-radius: 6px;
   font-family: var(--font-display);
   font-weight: 500;
   transition: top var(--dur-fast) var(--ease-out);
@@ -126,7 +98,7 @@ body {
 
 .pane {
   padding: var(--space-m);
-  min-width: 0; /* load-bearing: lets grid children shrink. Do not remove. */
+  min-width: 0;
 }
 
 /* ---- Brand -------------------------------------------------------------- */
@@ -141,10 +113,11 @@ body {
   letter-spacing: -0.01em;
   line-height: 1;
   color: var(--chalk);
+  transition: opacity var(--dur-fast) var(--ease-out);
 }
-/* Sized by max-height AND max-width so both shapes work: a square mark renders
-   at its full height, a wide wordmark hits the rail width first and scales
-   down proportionally. */
+.rail__brand:hover {
+  opacity: 0.85;
+}
 .brand-logo {
   display: block;
   max-height: 5.5rem;
@@ -153,13 +126,9 @@ body {
   height: auto;
 }
 .topbar__brand .brand-logo {
-  max-height: 2.5rem; /* the mobile bar is slim */
+  max-height: 2.5rem;
 }
 
-/* A monochrome WHITE logo (the current one) would disappear on the light
-   ground, so invert it there — white mark becomes a black mark. This assumes a
-   monochrome logo; a full-colour logo would need a second light-mode upload
-   instead of a filter. */
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) .brand-logo {
     filter: invert(1);
@@ -174,28 +143,15 @@ body {
   color: var(--chalk-40);
 }
 
-/* Scroll-reveal: fade + short lift. Reduced-motion removes it entirely.
-   Retuned: 12px over --dur-base read as a twitch — too short a distance to be
-   a movement and too quick to be a settle, which is what made it look like a
-   stutter rather than an entrance. A longer lift over --dur-slow, on an ease
-   that decelerates hard, arrives instead of snapping.
-
-  The lift and defocus are deliberately restrained so cards settle smoothly
-  without making the banner feel like it is arriving from a different page.
-  Opacity still leads so the card is legible before it has finished moving.
-
-   blur(0) is not free: it keeps a compositing layer and a stacking context on
-   every card for the life of the page. revealOnScroll in js/util.js drops the
-   filter to `none` once the transition finishes, so a forty-card grid does not
-   carry forty layers around afterwards. */
+/* ---- Scroll Reveal & Stagger -------------------------------------------- */
 .reveal {
   opacity: 0;
-  transform: translateY(18px);
+  transform: translateY(20px) scale(0.985);
   filter: blur(4px);
   transition:
-    opacity calc(var(--dur-slow) * 0.66) var(--ease-entrance),
-    transform var(--dur-slow) var(--ease-entrance),
-    filter calc(var(--dur-slow) * 0.8) var(--ease-entrance);
+    opacity calc(var(--dur-slow) * 0.7) cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0ms),
+    transform var(--dur-slow) cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0ms),
+    filter calc(var(--dur-slow) * 0.75) cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0ms);
 }
 .reveal.is-visible {
   opacity: 1;
@@ -203,10 +159,95 @@ body {
   filter: blur(0);
 }
 
-/* Loading skeletons (used on the home grid and the project page). */
+/* ---- Rounded Banners, Cards & Visual Refinements ------------------------ */
+.project-card {
+  display: block;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.project-card:hover {
+  transform: translateY(-4px);
+}
+.project-card__frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid var(--ink-80);
+  background: var(--ink-80);
+  transition:
+    border-color 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.project-card:hover .project-card__frame {
+  border-color: var(--moss);
+  box-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.45);
+}
+.project-card__picture,
+.project-card__frame img {
+  display: block;
+  width: 100%;
+  border-radius: 9px;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.project-card:hover .project-card__picture,
+.project-card:hover .project-card__frame img {
+  transform: scale(1.035);
+}
+.project-card__count {
+  border-radius: 999px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.project-card:hover .project-card__count {
+  transform: translateY(-1px);
+}
+
+/* Rounded banners on project / client detail pages */
+.project-banner,
+.client-banner,
+.project-media img,
+.project-media video {
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+/* Home intro action pills */
+.home-intro__cta,
+.home-intro__more {
+  border-radius: 8px;
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease;
+}
+.home-intro__cta:hover,
+.home-intro__more:hover {
+  transform: translateY(-2px);
+}
+.home-intro__cta:active,
+.home-intro__more:active {
+  transform: scale(0.98);
+}
+
+/* Marquee edge fade & hover polish */
+.marquee__viewport {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 8%, #000 92%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 8%, #000 92%, transparent 100%);
+}
+.marquee__item img {
+  border-radius: 6px;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+}
+.marquee__item:hover img {
+  transform: scale(1.06);
+}
+
+/* Loading skeletons */
 .skeleton {
   background: var(--ink-80);
-  border-radius: 2px;
+  border-radius: 10px;
   position: relative;
   overflow: hidden;
 }
@@ -221,15 +262,18 @@ body {
 .skeleton--banner {
   aspect-ratio: 4 / 3;
   width: 100%;
+  border-radius: 10px;
 }
 .skeleton--line {
   height: 1.1em;
   width: 60%;
+  border-radius: 6px;
   margin-block-start: var(--space-s);
 }
 .skeleton--title {
   height: 1.8em;
   width: 80%;
+  border-radius: 6px;
   margin-block-start: var(--space-s);
 }
 @keyframes skeleton-shimmer {
@@ -239,18 +283,26 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .reveal {
+  .reveal,
+  .rail__group--enter {
     opacity: 1;
     transform: none;
     filter: none;
     transition: none;
+    animation: none;
+  }
+  .project-card,
+  .project-card__picture,
+  .project-card__frame img,
+  .home-intro__cta,
+  .home-intro__more,
+  .marquee__item img {
+    transition: none;
+    transform: none;
   }
   .skeleton::after {
     animation: none;
   }
-  /* Page transitions off, both the real one and its fallback. !important is
-     needed here and only here: the browser applies its own default cross-fade
-     to these pseudo-elements, and a plain declaration does not displace it. */
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {
@@ -274,6 +326,20 @@ body {
   padding-block-end: var(--space-2xs);
 }
 
+.rail__group--enter {
+  animation: nav-group-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) var(--nav-stagger, 0ms) both;
+}
+@keyframes nav-group-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .rail__group-label {
   list-style: none;
   cursor: pointer;
@@ -286,15 +352,19 @@ body {
   font-weight: 500;
   font-size: var(--step-0);
   color: var(--chalk);
+  transition: color var(--dur-fast) var(--ease-out);
+}
+.rail__group-label:hover {
+  color: var(--accent-ink);
 }
 .rail__group-label::-webkit-details-marker {
   display: none;
 }
 .rail__group-label::after {
-  content: "\25BE"; /* ▾ */
+  content: "\25BE";
   font-size: 0.7em;
   color: var(--chalk-60);
-  transition: transform var(--dur-fast) var(--ease-out);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .rail__group[open] > .rail__group-label::after {
   transform: rotate(180deg);
@@ -311,20 +381,20 @@ body {
   padding: var(--space-3xs) 0;
   font-size: var(--step--1);
   color: var(--chalk-60);
-  transition: color var(--dur-fast) var(--ease-out);
+  transition:
+    color var(--dur-fast) var(--ease-out),
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .rail__list a:hover {
   color: var(--chalk);
+  transform: translateX(3px);
 }
 .rail__list a.is-active {
   color: var(--accent-ink);
   font-weight: 500;
 }
 
-/* ---- Repeat client, nested inside a category ----------------------------
-   The client name is a link to their client page; their projects hang off it on
-   a rule, so two jobs for the same client read as one body of work instead of
-   two unrelated entries. */
+/* ---- Repeat client, nested inside a category ---------------------------- */
 .rail__client + li,
 li + .rail__client {
   margin-block-start: var(--space-2xs);
@@ -340,15 +410,17 @@ li + .rail__client {
   font-size: var(--step--1);
   letter-spacing: 0.02em;
   color: var(--chalk);
-  transition: color var(--dur-fast) var(--ease-out);
+  transition:
+    color var(--dur-fast) var(--ease-out),
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .rail__client-label:hover {
   color: var(--accent-ink);
+  transform: translateX(3px);
 }
 .rail__client-label.is-active {
   color: var(--accent-ink);
 }
-/* Project count. A plain numeral, so it never competes with the client name. */
 .rail__client-count {
   flex: none;
   color: var(--chalk-40);
@@ -367,43 +439,30 @@ li + .rail__client {
   padding: var(--space-3xs) 0;
   font-size: var(--step--1);
   color: var(--chalk-60);
-  transition: color var(--dur-fast) var(--ease-out);
+  transition:
+    color var(--dur-fast) var(--ease-out),
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .rail__sublist a:hover {
   color: var(--chalk);
+  transform: translateX(3px);
 }
 .rail__sublist a.is-active {
   color: var(--accent-ink);
   font-weight: 500;
 }
 
-/* A category with no published work yet: dimmed label, muted note. */
-.rail__group--empty > .rail__group-label {
-  color: var(--chalk-40);
-}
-.rail__empty {
-  padding-block: var(--space-2xs) var(--space-xs);
-  font-size: var(--step--1);
-  color: var(--chalk-40);
-  font-style: italic;
-}
-
-/* Empty / error state for the nav (graceful degradation). */
 .rail__msg {
   font-size: var(--step--1);
   color: var(--chalk-40);
 }
 
-/* Height animation for the disclosure. Progressive enhancement: browsers
-   without ::details-content simply open instantly. No JS height hack. */
 .rail__group::details-content {
   block-size: 0;
   overflow: hidden;
-  /* Longer than a hover but well short of an entrance: this answers a click, so
-     it has to feel immediate, while still being slow enough to read as the list
-     unrolling rather than appearing. */
-  transition: block-size calc(var(--dur-base) * 1.5) var(--ease-entrance),
-              content-visibility calc(var(--dur-base) * 1.5) allow-discrete;
+  transition:
+    block-size calc(var(--dur-base) * 1.5) cubic-bezier(0.22, 1, 0.36, 1),
+    content-visibility calc(var(--dur-base) * 1.5) allow-discrete;
 }
 .rail__group[open]::details-content {
   block-size: auto;
@@ -423,17 +482,11 @@ li + .rail__client {
 .rail__foot a:hover {
   color: var(--chalk);
 }
-/* Wraps since the rail narrowed to 164px (2026-08-09): three names on one line
-   fitted the old width and now push LinkedIn off the edge. Wrapping keeps all
-   three readable rather than trading a legible name for a tidy single row. */
 .rail__social {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2xs) var(--space-s);
 }
-/* The clock was easy to miss at 40% opacity. Raised to the same contrast as the
-   footer links and given a live dot, so it reads as current studio time rather
-   than decoration. */
 .rail__clock {
   display: inline-flex;
   align-items: center;
@@ -458,8 +511,6 @@ li + .rail__client {
   50% { opacity: 0.35; }
 }
 
-/* Given a real button outline so it is discoverable as a control. Previously it
-   read as another footer link and users did not know the theme could change. */
 .theme-toggle {
   display: inline-flex;
   align-items: center;
@@ -467,17 +518,20 @@ li + .rail__client {
   align-self: flex-start;
   padding: var(--space-3xs) var(--space-2xs);
   border: 1px solid var(--chalk-40);
-  border-radius: 2px;
+  border-radius: 6px;
   color: var(--chalk);
   font-size: var(--step--1);
-  transition: color var(--dur-fast) var(--ease-out),
+  transition:
+    color var(--dur-fast) var(--ease-out),
     border-color var(--dur-fast) var(--ease-out),
-    background-color var(--dur-fast) var(--ease-out);
+    background-color var(--dur-fast) var(--ease-out),
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .theme-toggle:hover {
   color: var(--ink);
   background: var(--accent-ink);
   border-color: var(--accent-ink);
+  transform: translateY(-1px);
 }
 .theme-toggle:focus-visible {
   outline: 2px solid var(--accent-ink);
@@ -517,7 +571,8 @@ li + .rail__client {
   padding: var(--space-s);
   background: var(--ink-80);
   border: 1px solid var(--moss);
-  border-radius: 2px;
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
   font-size: var(--step--1);
   color: var(--chalk-60);
 }
@@ -539,14 +594,16 @@ li + .rail__client {
   font: inherit;
   font-weight: 500;
   padding: var(--space-3xs) var(--space-s);
-  border-radius: 2px;
+  border-radius: 6px;
+  transition: background-color 0.2s ease, transform 0.2s ease;
 }
 .cookie-notice__accept:hover {
   background: var(--chalk);
   border-color: var(--chalk);
+  transform: translateY(-1px);
 }
 
-/* ---- Mobile top bar + scrim (hidden on desktop) ------------------------- */
+/* ---- Mobile top bar + scrim --------------------------------------------- */
 .topbar {
   display: none;
 }
@@ -601,7 +658,7 @@ li + .rail__client {
     height: 100dvh;
     background: var(--ink);
     transform: translateX(-100%);
-    transition: transform var(--dur-base) var(--ease-out);
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   }
   body.rail-open .rail {
     transform: none;
@@ -615,21 +672,18 @@ li + .rail__client {
     background: rgba(0, 0, 0, 0.6);
     opacity: 0;
     pointer-events: none;
-    transition: opacity var(--dur-base) var(--ease-out);
+    transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   }
   body.rail-open .scrim {
     opacity: 1;
     pointer-events: auto;
   }
 
-  /* Lock background scroll while the drawer is open. */
   body.rail-open {
     overflow: hidden;
   }
 }
 
-/* Reduced motion: the drawer appears, it does not slide; the marker does not
-   rotate. */
 @media (prefers-reduced-motion: reduce) {
   .rail,
   .scrim,
@@ -637,21 +691,14 @@ li + .rail__client {
   .rail__list a,
   .rail__sublist a,
   .rail__client-label,
-  .rail__foot a {
-    transition: none;
-  }
-  /* The dot still marks the clock, it just stops pulsing. */
-  .rail__clock::before {
-    animation: none;
-  }
-  .theme-toggle {
-    transition: none;
-  }
-  .rail__group::details-content {
-    transition: none;
-  }
+  .rail__foot a,
+  .theme-toggle,
+  .rail__group::details-content,
   .rail__group-label::after {
     transition: none;
+  }
+  .rail__clock::before {
+    animation: none;
   }
   .rail__group[open] > .rail__group-label::after {
     transform: none;

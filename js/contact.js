@@ -1,15 +1,17 @@
 ﻿import { qs } from './util.js';
-import { supabase } from './supabase.js';
+import { getSiteContent } from './shell.js';
+
+function cleanQuotes(str) {
+  return (str || '').replace(/^["“]+|["”]+$/g, '').trim();
+}
 
 (async () => {
   try {
-    const { data } = await supabase
-      .from('site_content')
-      .select('id, content')
-      .in('id', ['contact_body', 'contact_email']);
-    const settings = Object.fromEntries((data || []).map((r) => [r.id, r.content]));
+    const settings = await getSiteContent();
     const intro = qs('#contact-intro');
-    if (intro && settings.contact_body) intro.textContent = settings.contact_body;
+    const cleanedBody = cleanQuotes(settings.contact_body);
+    if (intro && cleanedBody) intro.textContent = cleanedBody;
+
     const email = qs('#contact-email');
     if (email && settings.contact_email) {
       email.href = `mailto:${settings.contact_email}`;

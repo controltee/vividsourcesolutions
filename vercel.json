@@ -2,6 +2,11 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "rewrites": [
+    { "source": "/about", "destination": "/about.html" },
+    { "source": "/contact", "destination": "/contact.html" },
+    { "source": "/privacy", "destination": "/privacy.html" },
+    { "source": "/terms", "destination": "/terms.html" },
+    { "source": "/cookies", "destination": "/cookies.html" },
     { "source": "/clients/:slug", "destination": "/client?c=:slug" },
     { "source": "/:slug", "destination": "/project?p=:slug" }
   ],
@@ -14,7 +19,7 @@
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
         { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), interest-cohort=()" },
         { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains; preload" },
-        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' https://esm.sh; connect-src 'self' https://ccaggjhyeygyosbdnxmq.supabase.co; img-src 'self' https://ccaggjhyeygyosbdnxmq.supabase.co data:; media-src 'self' https://ccaggjhyeygyosbdnxmq.supabase.co; style-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" }
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' https://esm.sh; connect-src 'self' https://ccaggjhyeygyosbdnxmq.supabase.co; img-src 'self' https://ccaggjhyeygyosbdnxmq.supabase.co data:; media-src 'self' https://ccaggjhyeygyosbdnxmq.supabase.co; style-src 'self'; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" }
       ]
     },
     {
