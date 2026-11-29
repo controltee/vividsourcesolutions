@@ -341,7 +341,37 @@ function renderActiveTab(panel) {
   else enterProjectsTab(panel);
 }
 
+const THEME_KEY = 'ct:theme';
+
+function currentTheme() {
+  const forced = document.documentElement.dataset.theme;
+  if (forced === 'light' || forced === 'dark') return forced;
+  return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+}
+
+function initAdminThemeToggle(btn) {
+  const sync = () => {
+    const isLight = currentTheme() === 'light';
+    btn.setAttribute('aria-pressed', String(isLight));
+    btn.textContent = isLight ? 'Dark mode' : 'Light mode';
+  };
+  sync();
+  btn.addEventListener('click', () => {
+    const next = currentTheme() === 'light' ? 'dark' : 'light';
+    document.documentElement.dataset.theme = next;
+    try {
+      localStorage.setItem(THEME_KEY, next);
+    } catch {
+      /* storage blocked */
+    }
+    sync();
+  });
+}
+
 function renderApp() {
+  const themeBtn = el('button', { class: 'admin-btn', id: 'admin-theme-toggle', type: 'button' }, 'Light mode');
+  initAdminThemeToggle(themeBtn);
+
   const topbar = el(
     'header',
     { class: 'admin-topbar' },
@@ -350,6 +380,7 @@ function renderApp() {
       'div',
       { class: 'admin-topbar__right' },
       el('span', { class: 'admin-save-state', id: 'save-state', 'aria-live': 'polite' }),
+      themeBtn,
       el('button', { class: 'admin-btn', id: 'logout-btn', type: 'button' }, 'Sign out')
     )
   );
