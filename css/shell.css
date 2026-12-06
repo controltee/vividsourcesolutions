@@ -1,51 +1,51 @@
 /* shell.css — persistent layout: rail + pane, mobile drawer,
-   promoted primary nav, availability status, and sticky conversion pill. */
+   promoted primary nav, availability status, and crisp GPU motion. */
+
+:root {
+  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-snappy: cubic-bezier(0.22, 1, 0.36, 1);
+}
 
 @view-transition {
   navigation: auto;
 }
 
 ::view-transition-old(root) {
-  animation: page-fade-out var(--dur-base) var(--ease-out) both;
+  animation: page-fade-out 0.24s var(--ease-snappy) both;
 }
 ::view-transition-new(root) {
-  animation: page-fade-in var(--dur-slow) var(--ease-entrance) both;
+  animation: page-fade-in 0.48s var(--ease-spring) both;
 }
 
 @keyframes page-fade-in {
   from {
     opacity: 0;
-    transform: translateY(14px);
-    filter: blur(6px);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
     transform: none;
-    filter: blur(0);
   }
 }
 @keyframes page-fade-out {
   to {
     opacity: 0;
     transform: translateY(-6px);
-    filter: blur(4px);
   }
 }
 
 @supports not (view-transition-name: none) {
   .pane {
-    animation: pane-enter var(--dur-slow) var(--ease-entrance) both;
+    animation: pane-enter 0.52s var(--ease-spring) both;
   }
   @keyframes pane-enter {
     from {
       opacity: 0;
-      transform: translateY(16px);
-      filter: blur(5px);
+      transform: translateY(14px);
     }
     to {
       opacity: 1;
       transform: none;
-      filter: blur(0);
     }
   }
 }
@@ -71,7 +71,7 @@ body {
   border-radius: 6px;
   font-family: var(--font-display);
   font-weight: 500;
-  transition: top var(--dur-fast) var(--ease-out);
+  transition: top var(--dur-fast) var(--ease-spring);
 }
 .skip-link:focus {
   top: var(--space-2xs);
@@ -129,15 +129,19 @@ body {
   letter-spacing: 0.01em;
   box-shadow: var(--shadow-card);
   transition:
-    transform var(--dur-fast) var(--ease-out),
-    background-color var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out);
+    transform 0.28s var(--ease-spring),
+    background-color 0.2s var(--ease-snappy),
+    color 0.2s var(--ease-snappy),
+    box-shadow 0.28s var(--ease-spring);
 }
 .pane-cta:hover {
   background: var(--chalk);
   border-color: var(--chalk);
   color: var(--ink);
-  transform: translateY(-1px);
+  transform: translateY(-2px);
+}
+.pane-cta:active {
+  transform: translateY(0) scale(0.98);
 }
 .pane-cta:focus-visible {
   outline: 2px solid var(--accent-ink);
@@ -166,7 +170,7 @@ body {
   letter-spacing: -0.01em;
   line-height: 1.05;
   color: var(--chalk);
-  transition: opacity var(--dur-fast) var(--ease-out);
+  transition: opacity 0.2s var(--ease-snappy);
 }
 .rail__brand:hover {
   opacity: 0.82;
@@ -210,20 +214,22 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.32rem 0.5rem;
-  margin-inline: -0.5rem;
+  padding: 0.34rem 0.55rem;
+  margin-inline: -0.55rem;
   border-radius: 6px;
   font-family: var(--font-display);
   font-weight: 500;
   font-size: var(--step-0);
   color: var(--chalk-60);
   transition:
-    color var(--dur-fast) var(--ease-out),
-    background-color var(--dur-fast) var(--ease-out);
+    color 0.2s var(--ease-snappy),
+    background-color 0.2s var(--ease-snappy),
+    transform 0.28s var(--ease-spring);
 }
 .rail__primary-link:hover {
   color: var(--chalk);
   background: var(--ink-80);
+  transform: translateX(3px);
 }
 .rail__primary-link.is-active,
 .rail__primary-link[aria-current="page"] {
@@ -240,20 +246,19 @@ body {
   color: var(--accent-ink);
 }
 
-/* ---- Scroll Reveal & Stagger -------------------------------------------- */
+/* ---- Scroll Reveal & Stagger (GPU-composited, zero blur) ---------------- */
 .reveal {
   opacity: 0;
-  transform: translateY(20px) scale(0.985);
-  filter: blur(4px);
+  transform: translateY(22px);
   transition:
-    opacity calc(var(--dur-slow) * 0.7) var(--ease-out) var(--stagger, 0ms),
-    transform var(--dur-slow) var(--ease-out) var(--stagger, 0ms),
-    filter calc(var(--dur-slow) * 0.75) var(--ease-out) var(--stagger, 0ms);
+    opacity 0.56s var(--ease-spring) var(--stagger, 0ms),
+    transform 0.64s var(--ease-spring) var(--stagger, 0ms);
+  will-change: opacity, transform;
 }
 .reveal.is-visible {
   opacity: 1;
   transform: none;
-  filter: blur(0);
+  will-change: auto;
 }
 
 /* ---- Loading skeletons -------------------------------------------------- */
@@ -269,7 +274,7 @@ body {
   inset: 0;
   transform: translateX(-100%);
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.07), transparent);
-  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+  animation: skeleton-shimmer 1.3s var(--ease-snappy) infinite;
 }
 :root[data-theme="light"] .skeleton::after {
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
@@ -302,7 +307,6 @@ body {
   .rail__group--enter {
     opacity: 1;
     transform: none;
-    filter: none;
     transition: none;
     animation: none;
   }
@@ -337,12 +341,12 @@ body {
 }
 
 .rail__group--enter {
-  animation: nav-group-in 0.45s var(--ease-out) var(--nav-stagger, 0ms) both;
+  animation: nav-group-in 0.42s var(--ease-spring) var(--nav-stagger, 0ms) both;
 }
 @keyframes nav-group-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -362,7 +366,7 @@ body {
   font-weight: 500;
   font-size: var(--step-0);
   color: var(--chalk);
-  transition: color var(--dur-fast) var(--ease-out);
+  transition: color 0.2s var(--ease-snappy);
 }
 .rail__group-label:hover {
   color: var(--accent-ink);
@@ -384,7 +388,7 @@ body {
   font-variant-numeric: tabular-nums;
   color: var(--chalk-40);
   opacity: 0.75;
-  transition: opacity var(--dur-fast) var(--ease-out);
+  transition: opacity 0.2s var(--ease-snappy), color 0.2s var(--ease-snappy);
 }
 .rail__group-label:hover .rail__group-count,
 .rail__group-label:focus-visible .rail__group-count,
@@ -396,7 +400,7 @@ body {
 .rail__group-chevron {
   font-size: 0.7em;
   color: var(--chalk-60);
-  transition: transform 0.28s var(--ease-out);
+  transition: transform 0.3s var(--ease-spring);
 }
 .rail__group[open] > .rail__group-label .rail__group-chevron {
   transform: rotate(180deg);
@@ -414,13 +418,13 @@ body {
   font-size: var(--step--1);
   color: var(--chalk-60);
   transition:
-    color var(--dur-fast) var(--ease-out),
-    transform 0.24s var(--ease-out),
-    padding-inline-start 0.24s var(--ease-out);
+    color 0.2s var(--ease-snappy),
+    transform 0.28s var(--ease-spring),
+    padding-inline-start 0.28s var(--ease-spring);
 }
 .rail__list a:hover {
   color: var(--chalk);
-  transform: translateX(3px);
+  transform: translateX(4px);
 }
 .rail__list a.is-active {
   color: var(--accent-ink);
@@ -446,13 +450,13 @@ li + .rail__client {
   letter-spacing: 0.02em;
   color: var(--chalk);
   transition:
-    color var(--dur-fast) var(--ease-out),
-    transform 0.24s var(--ease-out),
-    padding-inline-start 0.24s var(--ease-out);
+    color 0.2s var(--ease-snappy),
+    transform 0.28s var(--ease-spring),
+    padding-inline-start 0.28s var(--ease-spring);
 }
 .rail__client-label:hover {
   color: var(--accent-ink);
-  transform: translateX(3px);
+  transform: translateX(4px);
 }
 .rail__client-label.is-active {
   color: var(--accent-ink);
@@ -482,13 +486,13 @@ li + .rail__client {
   font-size: var(--step--1);
   color: var(--chalk-60);
   transition:
-    color var(--dur-fast) var(--ease-out),
-    transform 0.24s var(--ease-out),
-    padding-inline-start 0.24s var(--ease-out);
+    color 0.2s var(--ease-snappy),
+    transform 0.28s var(--ease-spring),
+    padding-inline-start 0.28s var(--ease-spring);
 }
 .rail__sublist a:hover {
   color: var(--chalk);
-  transform: translateX(3px);
+  transform: translateX(4px);
 }
 .rail__sublist a.is-active {
   color: var(--accent-ink);
@@ -506,8 +510,8 @@ li + .rail__client {
   block-size: 0;
   overflow: hidden;
   transition:
-    block-size calc(var(--dur-base) * 1.5) var(--ease-out),
-    content-visibility calc(var(--dur-base) * 1.5) allow-discrete;
+    block-size 0.34s var(--ease-spring),
+    content-visibility 0.34s allow-discrete;
 }
 .rail__group[open]::details-content {
   block-size: auto;
@@ -525,7 +529,7 @@ li + .rail__client {
 }
 .rail__foot a {
   color: var(--chalk-60);
-  transition: color var(--dur-fast) var(--ease-out);
+  transition: color 0.2s var(--ease-snappy);
 }
 .rail__foot a:hover,
 .rail__foot a[aria-current="page"] {
@@ -560,7 +564,7 @@ li + .rail__client {
   border-radius: 50%;
   background: var(--accent-ink);
   flex: none;
-  animation: clock-pulse 2.4s var(--ease-out) infinite;
+  animation: clock-pulse 2.4s ease-in-out infinite;
 }
 @keyframes clock-pulse {
   0%, 100% { opacity: 1; }
@@ -596,16 +600,19 @@ li + .rail__client {
   color: var(--chalk);
   font-size: var(--step--1);
   transition:
-    color var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out),
-    background-color var(--dur-fast) var(--ease-out),
-    transform 0.2s var(--ease-out);
+    color 0.2s var(--ease-snappy),
+    border-color 0.2s var(--ease-snappy),
+    background-color 0.2s var(--ease-snappy),
+    transform 0.25s var(--ease-spring);
 }
 .theme-toggle:hover {
   color: var(--moss);
   background: var(--paper);
   border-color: var(--paper);
   transform: translateY(-1px);
+}
+.theme-toggle:active {
+  transform: scale(0.97);
 }
 .theme-toggle:focus-visible {
   outline: 2px solid var(--accent-ink);
@@ -668,10 +675,10 @@ li + .rail__client {
   font-weight: 500;
   padding: var(--space-3xs) var(--space-s);
   border-radius: 6px;
-  transition: transform 0.2s ease, opacity 0.2s ease;
+  transition: transform 0.25s var(--ease-spring), opacity 0.2s ease;
 }
 .cookie-notice__accept:hover {
-  opacity: 0.9;
+  opacity: 0.92;
   transform: translateY(-1px);
 }
 
@@ -743,7 +750,7 @@ li + .rail__client {
     height: 100dvh;
     background: var(--ink);
     transform: translateX(-100%);
-    transition: transform 0.35s var(--ease-out);
+    transition: transform 0.38s var(--ease-spring);
   }
   body.rail-open .rail {
     transform: none;
@@ -757,7 +764,7 @@ li + .rail__client {
     background: rgba(0, 0, 0, 0.55);
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.35s var(--ease-out);
+    transition: opacity 0.32s var(--ease-snappy);
   }
   body.rail-open .scrim {
     opacity: 1;

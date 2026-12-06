@@ -4,11 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script src="/js/theme-init.js"></script>
-    <script src="/js/intro-gate.js"></script>
-    <title>Control Tee · Nairobi design studio</title>
+    <title>Control Tee Studios · Command To Transform</title>
     <meta
       name="description"
-      content="Control Tee is a design studio in Nairobi. Brand identity, event branding, motion and video."
+      content="Control Tee Studios partners with founders and organizations in Nairobi and beyond to build clear brand strategy, visual identity systems, and campaign rollouts."
     />
     <link
       rel="preload"
@@ -23,67 +22,36 @@
     <link rel="stylesheet" href="/css/reset.css" />
     <link rel="stylesheet" href="/css/shell.css" />
     <link rel="stylesheet" href="/css/home.css" />
-    <link rel="stylesheet" href="/css/intro.css" />
     <script type="module" src="/js/shell.js"></script>
     <script type="module" src="/js/home.js"></script>
-    <script type="module" src="/js/intro.js"></script>
   </head>
   <body>
-    <div
-      class="intro"
-      id="intro"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="intro-name"
-      tabindex="-1"
-    >
-      <div class="intro__inner">
-        <div class="intro__stage intro__logo" id="intro-logo">
-          <span class="intro__wordmark">Control Tee</span>
-        </div>
-
-        <p class="intro__stage intro__name" id="intro-name">
-          CTRL <span class="intro__name-plus">+</span> T
-        </p>
-
-        <ul class="intro__spell">
-          <li><b>C</b>reativity</li>
-          <li><b>T</b>ransformation</li>
-          <li><b>R</b>esonance</li>
-          <li><b>L</b>anguage</li>
-        </ul>
-
-        <p class="intro__stage intro__motto">Command To Transform</p>
-
-        <button class="intro__stage intro__cta" id="intro-enter" type="button">
-          Explore my workspace
-        </button>
-      </div>
-    </div>
-
     <a class="skip-link" href="#pane">Skip to content</a>
 
     <header class="topbar">
-      <a class="topbar__brand" href="/">Control Tee</a>
-      <button
-        class="topbar__toggle"
-        id="rail-toggle"
-        type="button"
-        aria-expanded="false"
-        aria-controls="rail"
-        aria-label="Open menu"
-      >
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          aria-hidden="true"
+      <a class="topbar__brand" href="/">Control Tee Studios</a>
+      <div class="topbar__actions">
+        <a class="topbar__cta" href="/contact">Start a project</a>
+        <button
+          class="topbar__toggle"
+          id="rail-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="rail"
+          aria-label="Open menu"
         >
-          <path d="M3 6h18M3 12h18M3 18h18" />
-        </svg>
-      </button>
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+        </button>
+      </div>
     </header>
 
     <div class="scrim" id="scrim"></div>
@@ -91,17 +59,23 @@
     <div class="shell">
       <aside class="rail" id="rail">
         <div class="rail__head">
-          <a class="rail__brand" href="/">Control Tee</a>
+          <a class="rail__brand" href="/">Control Tee Studios</a>
           <p class="rail__tagline" id="brand-tagline" hidden></p>
         </div>
+
+        <nav class="rail__primary" aria-label="Primary">
+          <a class="rail__primary-link is-active" href="/" aria-current="page">Selected work</a>
+          <a class="rail__primary-link" href="/about">Studio</a>
+          <a class="rail__primary-link rail__primary-link--cta" href="/contact">
+            Start a project <span aria-hidden="true">↗</span>
+          </a>
+        </nav>
 
         <nav class="rail__nav" id="rail-nav" aria-label="Projects">
           <!-- rendered by shell.js -->
         </nav>
 
         <footer class="rail__foot">
-          <a href="/about">About</a>
-          <a href="/contact" id="contact-link">Contact</a>
           <ul class="rail__social">
             <li>
               <a
@@ -138,7 +112,10 @@
             <span class="theme-toggle__icon" aria-hidden="true">◑</span>
             <span class="theme-toggle__label">Light mode</span>
           </button>
-          <time class="rail__clock" id="rail-clock" aria-label="Current time in Nairobi"></time>
+          <div class="rail__meta-stack">
+            <time class="rail__clock" id="rail-clock" aria-label="Current time in Nairobi"></time>
+            <p class="rail__status" id="rail-status">Booking for new projects</p>
+          </div>
           <ul class="rail__legal">
             <li><a href="/privacy">Privacy</a></li>
             <li><a href="/terms">Terms</a></li>
@@ -148,37 +125,51 @@
       </aside>
 
       <main class="pane" id="pane" tabindex="-1">
-        <section class="home-intro" id="home-intro" hidden>
-          <h1 class="home-intro__title" id="home-intro-title">
-            <span class="home-intro__type" id="home-intro-type" aria-hidden="true"></span
-            ><span class="home-intro__caret" aria-hidden="true"></span>
-          </h1>
-          <p class="home-intro__cycle" aria-hidden="true">
-            <span class="home-intro__word">Creativity</span>
-            <span class="home-intro__word">Transformation</span>
-          </p>
-          <p class="home-intro__body" id="home-intro-body"></p>
-          <p class="home-intro__actions">
-            <a class="home-intro__cta" href="#work-heading">View selected work</a>
-            <a class="home-intro__more" href="/about">More about the studio</a>
-          </p>
-        </section>
-
-        <div class="work-bar">
-          <h2 class="pane__title" id="work-heading">Selected work</h2>
-          <div class="work-filter" id="work-filter" role="tablist" aria-label="Filter projects" hidden></div>
+        <div class="pane-cta-bar">
+          <a class="pane-cta" href="/contact">Start a project <span aria-hidden="true">↗</span></a>
         </div>
 
-        <div class="project-grid" id="project-grid" aria-busy="true">
-          <!-- rendered by home.js -->
-        </div>
+        <div class="pane-container">
+          <section class="home-intro" id="home-intro">
+            <h1 class="home-intro__title" id="home-intro-title">Control Tee Studios</h1>
+            <p class="home-intro__sub" id="home-intro-sub">Command To Transform</p>
+            <p class="home-intro__body" id="home-intro-body">
+              Control Tee Studios partners with founders and organizations in Nairobi and beyond to build clear brand strategy, visual identity systems, and campaign rollouts.
+            </p>
+            <div class="home-intro__actions">
+              <a class="home-intro__cta" href="/contact">
+                Start a project <span aria-hidden="true">↗</span>
+              </a>
+              <a class="home-intro__more" href="#work-heading">
+                View selected work <span aria-hidden="true">↓</span>
+              </a>
+            </div>
+          </section>
 
-        <section class="marquee" id="logo-marquee" hidden aria-labelledby="marquee-heading">
-          <h2 class="marquee__heading" id="marquee-heading">Clients and collaborators</h2>
-          <div class="marquee__viewport">
-            <ul class="marquee__track" id="marquee-track"></ul>
+          <div class="work-bar">
+            <h2 class="pane__title" id="work-heading">Selected work</h2>
+            <div class="work-filter" id="work-filter" role="tablist" aria-label="Filter projects" hidden></div>
           </div>
-        </section>
+
+          <div class="project-grid" id="project-grid" aria-busy="true">
+            <!-- rendered by home.js -->
+          </div>
+
+          <div class="work-archive-bar" id="work-archive-bar" hidden></div>
+
+          <section class="home-capabilities" id="home-capabilities" hidden></section>
+
+          <section class="home-proof" id="home-proof" hidden></section>
+
+          <section class="marquee" id="logo-marquee" hidden aria-labelledby="marquee-heading">
+            <h2 class="marquee__heading" id="marquee-heading">Clients and collaborators</h2>
+            <div class="marquee__viewport">
+              <ul class="marquee__track" id="marquee-track"></ul>
+            </div>
+          </section>
+
+          <section class="home-closing" id="home-closing"></section>
+        </div>
       </main>
     </div>
   </body>

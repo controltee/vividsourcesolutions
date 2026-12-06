@@ -1,5 +1,5 @@
-/* home.css — positioning hero, 3-column 16:10 work grid, capabilities,
-   proof metrics/testimonials, partner marquee, and conversion bands. */
+/* home.css — huge centered "Control Tee Studios" hero, "Command To Transform"
+   subtext, centered description, 3-column grid, and spring motion. */
 
 .pane-container {
   width: 100%;
@@ -20,54 +20,75 @@
   font-size: var(--step-0);
 }
 
-/* ---- Positioning Hero --------------------------------------------------- */
+/* ---- Centered Display Hero ---------------------------------------------- */
 .home-intro {
-  padding-block: var(--space-s) var(--space-xl);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding-block: clamp(3rem, 7vw, 6rem) clamp(3.25rem, 7.5vw, 6.25rem);
   border-block-end: 1px solid var(--border-subtle);
   margin-block-end: var(--space-xl);
-}
-
-.home-intro__mark {
-  display: inline-block;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: var(--step-1);
-  letter-spacing: 0.04em;
-  color: var(--accent-ink);
-  margin-block-end: var(--space-s);
 }
 
 .home-intro__title {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: clamp(2rem, 1.35rem + 2.6vw, 3.65rem);
-  letter-spacing: -0.025em;
-  line-height: 1.06;
+  font-size: clamp(3rem, 1.8rem + 5.8vw, 6.75rem);
+  letter-spacing: -0.035em;
+  line-height: 0.96;
   color: var(--chalk);
-  max-width: 22ch;
+  max-width: 18ch;
+  animation: hero-rise 0.68s var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1)) both;
+}
+
+.home-intro__sub {
+  margin-block-start: var(--space-s);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(0.95rem, 0.85rem + 0.45vw, 1.25rem);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent-ink);
+  animation: hero-rise 0.68s var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1)) 0.08s both;
 }
 
 .home-intro__body {
-  max-width: 58ch;
+  max-width: 54ch;
+  margin-inline: auto;
   margin-block-start: var(--space-m);
   color: var(--chalk-60);
-  font-size: var(--step-1);
-  line-height: 1.55;
+  font-size: clamp(1rem, 0.94rem + 0.25vw, 1.15rem);
+  line-height: 1.62;
+  animation: hero-rise 0.68s var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1)) 0.15s both;
 }
 
 .home-intro__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: var(--space-m);
   margin-block-start: var(--space-l);
+  animation: hero-rise 0.68s var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1)) 0.22s both;
+}
+
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .home-intro__cta {
   display: inline-flex;
   align-items: center;
   gap: 0.45em;
-  padding: 0.72rem 1.3rem;
+  padding: 0.78rem 1.45rem;
   background: var(--paper);
   color: var(--moss);
   border: 1px solid var(--paper);
@@ -76,15 +97,20 @@
   font-weight: 800;
   font-size: var(--step-0);
   transition:
-    transform var(--dur-fast) var(--ease-out),
-    background-color var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out);
+    transform 0.28s var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1)),
+    background-color 0.2s var(--ease-snappy, ease),
+    color 0.2s var(--ease-snappy, ease),
+    box-shadow 0.28s var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1));
 }
 .home-intro__cta:hover {
   background: var(--chalk);
   border-color: var(--chalk);
   color: var(--ink);
-  transform: translateY(-1px);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card);
+}
+.home-intro__cta:active {
+  transform: translateY(0) scale(0.98);
 }
 
 .home-intro__more {
@@ -98,12 +124,14 @@
   font-size: var(--step-0);
   border-block-end: 1px solid var(--border-subtle);
   transition:
-    color var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out);
+    color 0.2s var(--ease-snappy, ease),
+    border-color 0.2s var(--ease-snappy, ease),
+    transform 0.28s var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1));
 }
 .home-intro__more:hover {
   color: var(--accent-ink);
   border-color: var(--accent-ink);
+  transform: translateY(-1px);
 }
 
 .home-intro__cta:focus-visible,
@@ -139,7 +167,7 @@
   font-family: var(--font-body);
   font-size: var(--step--1);
   color: var(--chalk-60);
-  transition: color var(--dur-fast) var(--ease-out);
+  transition: color 0.2s var(--ease-snappy, ease);
 }
 .work-filter__btn::after {
   content: "";
@@ -150,7 +178,7 @@
   background: var(--accent-ink);
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform var(--dur-base) var(--ease-out);
+  transition: transform 0.3s var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1));
 }
 .work-filter__btn:hover {
   color: var(--chalk);
@@ -193,10 +221,13 @@
   display: flex;
   flex-direction: column;
   color: var(--chalk);
-  transition: transform 0.4s var(--ease-out);
+  transition: transform 0.38s var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1));
 }
 .project-card:hover {
-  transform: translateY(-3px);
+  transform: translateY(-5px);
+}
+.project-card:active {
+  transform: translateY(-1px) scale(0.992);
 }
 
 .project-card__frame {
@@ -208,8 +239,8 @@
   background: var(--surface);
   border: 1px solid var(--border-subtle);
   transition:
-    border-color 0.35s var(--ease-out),
-    box-shadow 0.45s var(--ease-out);
+    border-color 0.3s var(--ease-snappy, ease),
+    box-shadow 0.42s var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1));
 }
 .project-card:hover .project-card__frame,
 .project-card:focus-visible .project-card__frame {
@@ -231,7 +262,7 @@ img.project-card__picture {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.6s var(--ease-out);
+  transition: transform 0.68s var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1));
   will-change: transform;
 }
 
@@ -239,10 +270,9 @@ img.project-card__picture {
 .project-card:hover img.project-card__picture,
 .project-card:focus-visible .project-card__picture img,
 .project-card:focus-visible img.project-card__picture {
-  transform: scale(1.035);
+  transform: scale(1.045);
 }
 
-/* Count pill on grouped client cards */
 .project-card__count {
   position: absolute;
   inset-block-start: var(--space-xs);
@@ -295,7 +325,7 @@ img.project-card__picture {
   line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  transition: color var(--dur-fast) var(--ease-out);
+  transition: color 0.2s var(--ease-snappy, ease);
 }
 
 .project-card__arrow {
@@ -304,15 +334,15 @@ img.project-card__picture {
   line-height: 1.2;
   color: var(--accent-ink);
   opacity: 0.45;
-  transform: translate(-2px, 1px);
+  transform: translate(-3px, 2px);
   transition:
-    opacity var(--dur-fast) var(--ease-out),
-    transform var(--dur-base) var(--ease-out);
+    opacity 0.22s var(--ease-snappy, ease),
+    transform 0.34s var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1));
 }
 .project-card:hover .project-card__arrow,
 .project-card:focus-visible .project-card__arrow {
   opacity: 1;
-  transform: translate(0, 0);
+  transform: translate(2px, -2px);
 }
 .project-card:hover .project-card__title,
 .project-card:focus-visible .project-card__title {
@@ -329,7 +359,7 @@ img.project-card__picture {
   line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  transition: color var(--dur-fast) var(--ease-out);
+  transition: color 0.2s var(--ease-snappy, ease);
 }
 .project-card:hover .project-card__summary {
   color: var(--chalk);
@@ -358,14 +388,14 @@ img.project-card__picture {
   font-weight: 500;
   font-size: var(--step--1);
   transition:
-    border-color var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out),
-    transform var(--dur-fast) var(--ease-out);
+    border-color 0.2s var(--ease-snappy, ease),
+    color 0.2s var(--ease-snappy, ease),
+    transform 0.28s var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1));
 }
 .work-archive-btn:hover {
   border-color: var(--accent-ink);
   color: var(--accent-ink);
-  transform: translateY(-1px);
+  transform: translateY(-2px);
 }
 
 /* ---- Section Eyebrow & Shared Home Bands -------------------------------- */
@@ -419,6 +449,13 @@ img.project-card__picture {
   display: flex;
   flex-direction: column;
   gap: var(--space-s);
+  transition:
+    border-color 0.28s var(--ease-snappy, ease),
+    transform 0.36s var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1));
+}
+.capability-card:hover {
+  border-color: var(--border-rail);
+  transform: translateY(-3px);
 }
 .capability-card__num {
   font-family: var(--font-display);
@@ -469,6 +506,13 @@ img.project-card__picture {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
+  transition:
+    border-color 0.28s var(--ease-snappy, ease),
+    transform 0.36s var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1));
+}
+.process-step:hover {
+  border-color: var(--border-rail);
+  transform: translateY(-3px);
 }
 .process-step__num {
   font-family: var(--font-display);
@@ -593,11 +637,11 @@ img.project-card__picture {
   max-width: min(11rem, 26vw);
   object-fit: contain;
   opacity: 0.9;
-  transition: transform var(--dur-base) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
+  transition: transform 0.32s var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1)), opacity 0.2s ease;
 }
 .marquee__item:hover img {
   opacity: 1;
-  transform: scale(1.04);
+  transform: scale(1.06);
 }
 @keyframes marquee-drift {
   from { transform: translateX(0); }
@@ -660,7 +704,7 @@ img.project-card__picture {
 }
 .client-head__crumb a {
   color: var(--chalk-60);
-  transition: color var(--dur-fast) var(--ease-out);
+  transition: color 0.2s ease;
 }
 .client-head__crumb a:hover {
   color: var(--accent-ink);
@@ -719,6 +763,12 @@ img.client-head__banner {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .home-intro__title,
+  .home-intro__sub,
+  .home-intro__body,
+  .home-intro__actions {
+    animation: none;
+  }
   .project-card,
   .project-card__picture img,
   img.project-card__picture,
@@ -727,7 +777,10 @@ img.client-head__banner {
   .project-card__arrow,
   .work-filter__btn::after,
   .home-intro__cta,
+  .home-intro__more,
   .work-archive-btn,
+  .capability-card,
+  .process-step,
   .marquee__item img {
     transition: none;
     transform: none;

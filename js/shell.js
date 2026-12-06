@@ -180,7 +180,6 @@ function initPrimaryChrome() {
       }
     }
 
-    // Remove legacy About / Contact links from the bottom footer if present
     if (foot) {
       for (const a of qsa(':scope > a[href="/about"], :scope > a[href="/contact"]', foot)) {
         a.remove();
@@ -188,7 +187,6 @@ function initPrimaryChrome() {
     }
   }
 
-  // Mobile topbar quick CTA
   const topbar = qs('.topbar');
   const toggle = qs('#rail-toggle', topbar);
   if (topbar && toggle && !qs('.topbar__actions', topbar)) {
@@ -200,7 +198,6 @@ function initPrimaryChrome() {
     actions.append(toggle);
   }
 
-  // Persistent sticky top-right CTA in main pane (hidden on /contact)
   const pane = qs('#pane');
   if (pane && path !== '/contact' && !qs('.pane-cta-bar', pane)) {
     pane.prepend(
@@ -421,7 +418,7 @@ function initCookieNotice() {
     el(
       'p',
       { class: 'cookie-notice__text' },
-      'We only store what makes this site work: your theme choice, whether you have seen the opening sequence, your place in the work, and a short cache of the project list. No ad tracking. ',
+      'We only store what makes this site work: your theme choice, your place in the work, and a short cache of the project list. No ad tracking. ',
       el('a', { href: '/cookies' }, 'Cookie policy')
     ),
     accept

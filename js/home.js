@@ -1,5 +1,5 @@
-﻿// home.js — positioning hero, curated 3-column selected work grid,
-// capabilities & 4-step assistive process, proof metrics, marquee, and closing CTA.
+﻿// home.js — centered "Control Tee Studios" hero with "Command To Transform"
+// subtext, 3-column grid, capabilities, proof metrics, marquee, and closing CTA.
 
 import { qs, qsa, el, revealOnScroll, slugify, clientHref } from './util.js';
 import { supabase } from './supabase.js';
@@ -11,10 +11,10 @@ import { CARD_SIZES, projectCard, cardSkeletons } from './project-card.js';
 const LOGOS_KEY = 'ct:logos:v1';
 const LOGOS_TTL = 5 * 60 * 1000;
 
-const DEFAULT_HEADLINE =
-  'Brand identity and visual systems built to make companies unmistakable.';
+const STUDIO_TITLE = 'Control Tee Studios';
+const STUDIO_SUBTEXT = 'Command To Transform';
 const DEFAULT_INTRO =
-  'Control Tee Studios partners with founders and marketing teams in Nairobi and beyond to turn complex businesses into clear, high-trust brands.';
+  'Control Tee Studios partners with founders and organizations in Nairobi and beyond to build clear brand strategy, visual identity systems, and campaign rollouts.';
 
 const DEFAULT_PROCESS = [
   {
@@ -57,7 +57,6 @@ async function loadProjects() {
 
   let projectRows = projsRes.data;
   if (projsRes.error) {
-    // Graceful fallback if sql/010 has not run yet
     const fallback = await supabase
       .from('projects')
       .select(
@@ -143,16 +142,16 @@ function renderIntro(values = {}) {
   const section = qs('#home-intro');
   if (!section) return;
 
-  const headline = (values.home_headline || '').trim() || DEFAULT_HEADLINE;
+  const titleEl = qs('#home-intro-title');
+  if (titleEl) titleEl.textContent = STUDIO_TITLE;
+
+  const subEl = qs('#home-intro-sub');
+  if (subEl) subEl.textContent = STUDIO_SUBTEXT;
+
   const body =
     (values.home_intro || '').trim() ||
     firstParagraphText(values.about_body) ||
     DEFAULT_INTRO;
-
-  const titleEl = qs('#home-intro-title');
-  if (titleEl) {
-    titleEl.textContent = headline;
-  }
 
   const bodyEl = qs('#home-intro-body');
   if (bodyEl) {
@@ -302,7 +301,7 @@ function renderGrid() {
             category: showDiscipline ? item.project.category?.name || null : null,
             clientName: item.project.client?.name || null,
           });
-    card.style.setProperty('--stagger', `${Math.min(i, 6) * 55}ms`);
+    card.style.setProperty('--stagger', `${Math.min(i, 6) * 45}ms`);
     return card;
   });
 
