@@ -71,7 +71,7 @@ a {
 }
 .admin-textarea {
   resize: vertical;
-  min-height: 6rem;
+  min-height: 5.5rem;
 }
 .admin-input:focus-visible,
 .admin-textarea:focus-visible,
@@ -98,6 +98,7 @@ a {
   font: inherit;
   font-size: var(--step--1);
   border-radius: 6px;
+  text-decoration: none;
   transition: background-color var(--dur-fast) var(--ease-out);
 }
 .admin-btn:hover {
@@ -162,13 +163,8 @@ a {
   align-items: center;
   gap: var(--space-m);
 }
-/* ---- Save state -------------------------------------------------------------
-   Three distinct states, each with its own motion so the outcome is readable at
-   a glance rather than by stopping to read the word:
-     saving -> a dot breathing, i.e. something is in flight
-     saved  -> a tick drawing itself, the same gesture as the contact form
-     error  -> one short lateral nudge, the universal "no"
-   Nothing spins. */
+
+/* ---- Save state ------------------------------------------------------------- */
 .admin-save-state {
   display: inline-flex;
   align-items: center;
@@ -192,7 +188,6 @@ a {
   flex: none;
 }
 
-/* saving: a breathing dot */
 .admin-save-state[data-state="saving"] {
   color: var(--paper);
 }
@@ -209,7 +204,6 @@ a {
   50% { opacity: 0.35; transform: scale(0.72); }
 }
 
-/* saved: the tick draws downward then across, so it reads as written */
 .admin-save-state[data-state="saved"] {
   color: var(--paper);
 }
@@ -231,7 +225,6 @@ a {
   to { height: 0.58rem; opacity: 1; }
 }
 
-/* error: one nudge, not a repeating shake, which would read as alarm */
 .admin-save-state[data-state="error"] {
   color: var(--danger);
   animation: save-nudge 260ms var(--ease-out);
@@ -258,7 +251,6 @@ a {
   .admin-save-state[data-state="saved"] .admin-save-state__icon::after {
     animation: none;
   }
-  /* The tick must still be fully drawn when its draw-in is disabled. */
   .admin-save-state[data-state="saved"] .admin-save-state__icon::after {
     height: 0.58rem;
     opacity: 1;
@@ -340,9 +332,8 @@ a {
   display: flex;
   gap: var(--space-3xs);
   flex-shrink: 0;
+  align-items: center;
 }
-/* Row thumbnail (Clients tab). Fixed box so rows keep a common baseline
-   whatever aspect the banner happens to be. */
 .admin-list__thumb {
   flex: none;
   width: 4rem;
@@ -366,15 +357,53 @@ a {
   border-color: var(--paper);
   color: var(--paper);
 }
+.admin-badge--featured {
+  border-color: var(--chalk-60);
+  color: var(--chalk);
+}
 
-/* ---- Repeat-client group ------------------------------------------------------
-   Every project for one client, boxed under their name, so the projects list
-   mirrors how the home grid and the rail present them. */
-.admin-client-group {
+/* ---- Inquiries --------------------------------------------------------------- */
+.admin-inquiry-card {
+  border: 1px solid var(--moss);
+  border-radius: 6px;
+  padding: var(--space-s);
   display: flex;
   flex-direction: column;
-  gap: var(--space-2xs);
-  padding: var(--space-2xs);
+  gap: var(--space-xs);
+}
+.admin-inquiry-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-s);
+  flex-wrap: wrap;
+}
+.admin-inquiry-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3xs);
+}
+.admin-inquiry-pill {
+  font-size: var(--step--1);
+  padding: 0.15em 0.55em;
+  border-radius: 6px;
+  background: var(--ink-80);
+  border: 1px solid var(--moss);
+  color: var(--chalk-60);
+}
+.admin-inquiry-card__body {
+  font-size: var(--step-0);
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+/* ---- Repeat-client group & narrative group ------------------------------------ */
+.admin-client-group,
+.admin-narrative-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-s);
+  padding: var(--space-s);
   border: 1px solid var(--moss);
   border-radius: 6px;
 }
@@ -392,7 +421,7 @@ a {
   display: flex;
   flex-direction: column;
   gap: var(--space-s);
-  max-width: 640px;
+  max-width: 720px;
 }
 .admin-form__row {
   display: grid;
@@ -430,19 +459,12 @@ a {
   object-fit: cover;
   background: var(--ink-80);
 }
-/* `contain`, not `cover`, and taller: this is the only place the real shape of
-   an uploaded video is visible before it is published, and cropping it to a
-   thumbnail would hide exactly the thing worth checking. */
 .admin-asset video {
   width: 100%;
   height: 180px;
   object-fit: contain;
   background: var(--ink);
 }
-
-/* Logos are marks, not photographs: `contain` so nothing is cropped, on the
-   brand black because most of them are white on transparency and would vanish
-   against the panel. */
 .admin-asset--logo img {
   height: 64px;
   object-fit: contain;
@@ -458,9 +480,7 @@ a {
   margin-block-end: var(--space-3xs);
 }
 
-/* ---- Gallery drag-to-reorder ------------------------------------------------
-   Drag is the fast path; the up/down buttons remain as the keyboard-accessible
-   equivalent. Only existing tokens are used here — no new ones added. */
+/* ---- Gallery drag-to-reorder ------------------------------------------------ */
 .admin-asset__handle {
   align-self: flex-start;
   background: none;
@@ -481,7 +501,6 @@ a {
 .admin-asset--dragging {
   opacity: 0.4;
 }
-/* Drop target: a leading edge marks where the image will land. */
 .admin-asset--over {
   border-color: var(--moss);
   box-shadow: inset 3px 0 0 0 var(--moss);
@@ -489,7 +508,7 @@ a {
 
 @media (prefers-reduced-motion: reduce) {
   .admin-asset--dragging {
-    opacity: 1; /* no fade cue when motion/effects are unwelcome */
+    opacity: 1;
     outline: 2px dashed var(--chalk-40);
   }
 }
@@ -506,7 +525,7 @@ a {
 .admin-logo-preview {
   display: inline-block;
   padding: var(--space-s);
-  background: #111311; /* previews on black to match the real rail */
+  background: #111311;
   border: 1px solid var(--ink-80);
   border-radius: 6px;
 }

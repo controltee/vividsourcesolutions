@@ -1,9 +1,6 @@
-﻿// admin.js — the CMS. Supabase email/password auth gate, then Categories,
-// Projects (+ per-project gallery), and Site & Contact settings.
-//
-// No framework: each tab is a render(panel) function that fetches, builds
-// DOM with el(), and wires listeners. Re-rendering a tab after a mutation is
-// the whole "state management" story, which is fine at this data size.
+﻿// admin.js — the CMS. Supabase email/password auth gate, then Inquiries,
+// Projects (+ per-project gallery), Clients, Categories, Client logos,
+// and Site & Contact settings.
 
 import { supabase } from '../js/supabase.js';
 import { el, qs, qsa, slugify } from '../js/util.js';
@@ -13,9 +10,6 @@ const BUCKET = 'portfolio_assets';
 const MAX_UPLOAD_DIMENSION = 1920;
 const WARN_BYTES = 500 * 1024;
 
-/** A labeled field. Wraps the control inside the <label> so the association
- * is implicit — no id/for bookkeeping needed across forms that get rebuilt
- * on every render. */
 function field(labelText, control, hint) {
   return el(
     'label',
@@ -32,25 +26,19 @@ function setSaveState(state, message) {
   if (!indicator) return;
   const label = message ?? { idle: '', saving: 'Saving…', saved: 'Saved', error: 'Error' }[state] ?? '';
 
-  // Rebuilt rather than re-labelled: replacing the node restarts the CSS
-  // animations, so a second save animates again instead of showing a stale,
-  // already-finished tick. The icon is decorative; the text beside it is what
-  // aria-live announces.
   indicator.dataset.state = state;
   indicator.replaceChildren(
     state === 'idle' ? null : el('span', { class: 'admin-save-state__icon', 'aria-hidden': 'true' }),
     el('span', { class: 'admin-save-state__label' }, label)
   );
 
-  if (state === 'saved') setTimeout(() => { if (indicator.dataset.state === 'saved') setSaveState('idle'); }, 2400);
+  if (state === 'saved') {
+    setTimeout(() => {
+      if (indicator.dataset.state === 'saved') setSaveState('idle');
+    }, 2400);
+  }
 }
 
-// The public rail caches its category/project nav in sessionStorage. That store
-// is per-tab, so clearing it from here would not reach a public tab the user
-// already has open — which is exactly how a freshly-filed project appeared to
-// land in the wrong category. localStorage IS shared across tabs on this origin,
-// so we bump a timestamp instead and shell.js treats any cache entry older than
-// it as stale. Same-browser only; another device still waits out the 5min TTL.
 const CONTENT_STAMP_KEY = 'ct:content-stamp';
 
 async function withSaveState(promise) {
@@ -60,7 +48,7 @@ async function withSaveState(promise) {
     try {
       localStorage.setItem(CONTENT_STAMP_KEY, String(Date.now()));
     } catch {
-      /* private mode / quota — the TTL still expires the cache on its own */
+      /* private mode / quota */
     }
     setSaveState('saved');
     return result;
@@ -71,8 +59,6 @@ async function withSaveState(promise) {
 }
 
 // --- Small shared helpers ----------------------------------------------------
-// slugify comes from util.js so the public site's client routing and the slugs
-// written here can never drift apart.
 async function uniqueSlug(table, base, excludeId) {
   let candidate = base;
   let n = 2;
@@ -94,9 +80,6 @@ function blobToDataUrl(blob) {
   });
 }
 
-/** Resizes/re-encodes an image file to WebP via canvas, capping the long edge
- * at MAX_UPLOAD_DIMENSION. Returns { blob, width, height }. This is the
- * client-side compression the spec's admin panel is expected to do. */
 async function compressImage(file, maxDimension = MAX_UPLOAD_DIMENSION, quality = 0.82) {
   const bitmap = await createImageBitmap(file);
   let { width, height } = bitmap;
@@ -132,25 +115,46 @@ async function uploadImage(file, pathPrefix, label) {
   return { url: data.publicUrl, width, height, bytes: blob.size };
 }
 
+// --- Case-study 4-part narrative helpers -------------------------------------
+function parseCaseStudyDescription(raw) {
+  const text = (raw || '').trim();
+  if (!text) return { challenge: '', idea: '', system: '', outcome: '' };
+  const headingRe = /^##\s+(Challenge|Idea|Strategic Idea|System|Visual System|Outcome)\s*$/gim;
+  const matches = [...text.matchAll(headingRe)];
+  if (!matches.length) {
+    return { challenge: text, idea: '', system: '', outcome: '' };
+  }
+  const out = { challenge: '', idea: '', system: '', outcome: '' };
+  for (let i = 0; i < matches.length; i++) {
+    const keyRaw = matches[i][1].toLowerCase();
+    const start = matches[i].index + matches[i][0].length;
+    const end = i + 1 < matches.length ? matches[i + 1].index : text.length;
+    const body = text.slice(start, end).trim();
+    if (keyRaw.includes('challenge')) out.challenge = body;
+    else if (keyRaw.includes('idea')) out.idea = body;
+    else if (keyRaw.includes('system')) out.system = body;
+    else if (keyRaw.includes('outcome')) out.outcome = body;
+  }
+  return out;
+}
+
+function serializeCaseStudyDescription({ challenge, idea, system, outcome }) {
+  const sections = [
+    ['Challenge', challenge.trim()],
+    ['Idea', idea.trim()],
+    ['System', system.trim()],
+    ['Outcome', outcome.trim()],
+  ].filter(([, val]) => Boolean(val));
+  if (!sections.length) return null;
+  return sections.map(([title, val]) => `## ${title}\n${val}`).join('\n\n');
+}
+
 // --- Video ------------------------------------------------------------------
-// Videos are uploaded AS THEY ARE. There is no in-browser transcode worth
-// having, so the file that lands in storage is the file that was picked — which
-// makes what gets exported before upload the thing that matters. Hence the size
-// guard and the hints on the field.
-const MAX_VIDEO_BYTES = 50 * 1024 * 1024; // Supabase's default per-file ceiling
+const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
 const WARN_VIDEO_BYTES = 12 * 1024 * 1024;
 
 const isVideoFile = (file) => (file.type || '').startsWith('video/');
 
-/** Intrinsic pixel size of a video, read from its metadata. Resolves to nulls
- * rather than rejecting: a codec this browser cannot decode should cost the
- * exact aspect ratio, not the upload. The public page falls back to 16:9 when
- * the dimensions are unknown.
- *
- * Probes the UPLOADED url, not the local file: the CSP's media-src allows this
- * origin and the Supabase host, and neither blob: nor data:. Probing before
- * upload would mean widening that policy for a preview, which is not a trade
- * worth making. */
 function probeVideo(url) {
   return new Promise((resolve) => {
     const video = document.createElement('video');
@@ -159,7 +163,7 @@ function probeVideo(url) {
       if (settled) return;
       settled = true;
       video.removeAttribute('src');
-      video.load(); // stops the fetch if it is still running
+      video.load();
       resolve(result);
     };
     video.preload = 'metadata';
@@ -243,7 +247,7 @@ function renderLogin(errorMessage) {
       email: emailInput.value.trim(),
       password: passwordInput.value,
     });
-    if (error) renderLogin(error.message); // onAuthStateChange -> renderApp() on success
+    if (error) renderLogin(error.message);
   });
 
   root.replaceChildren(
@@ -257,6 +261,7 @@ function renderLogin(errorMessage) {
 
 // --- App shell + tabs ----------------------------------------------------------
 const TABS = [
+  { id: 'inquiries', label: 'Inquiries' },
   { id: 'projects', label: 'Projects' },
   { id: 'clients', label: 'Clients' },
   { id: 'categories', label: 'Categories' },
@@ -264,23 +269,13 @@ const TABS = [
   { id: 'settings', label: 'Site & Contact' },
 ];
 
-// Where you were survives a genuine RELOAD, not just an in-page tab switch.
-// That distinction matters: browsers discard background tabs to save memory
-// (Chrome's Memory Saver, and any mobile OS reclaiming a suspended app), so
-// coming back to the admin after a while can be a full page load with every
-// bit of in-memory state gone. Keeping this in localStorage is what makes the
-// difference between "it reopened where I was" and "it refreshed on me".
-//
-// localStorage rather than sessionStorage: a discarded tab may be restored
-// into a new session, and a second admin window should open where the first
-// one was left.
 const STATE_KEY = 'ct:admin-view';
 
 function readState() {
   try {
     return JSON.parse(localStorage.getItem(STATE_KEY)) || {};
   } catch {
-    return {}; // private mode, or a value written by an older version
+    return {};
   }
 }
 
@@ -288,17 +283,13 @@ function writeState(patch) {
   try {
     localStorage.setItem(STATE_KEY, JSON.stringify({ ...readState(), ...patch }));
   } catch {
-    /* private mode / quota — state just won't outlive this page */
+    /* private mode / quota */
   }
 }
 
 const savedState = readState();
 let activeTabId = TABS.some((t) => t.id === savedState.tab) ? savedState.tab : 'projects';
 
-// Where the Projects tab was left standing. Leaving for Clients and coming back
-// used to drop you on the list with the open project closed; now the editor is
-// reopened on the project you were in. Only a SAVED project is remembered — a
-// half-filled "New project" form has nothing to restore from.
 let projectsView =
   savedState.project && typeof savedState.project === 'string'
     ? { mode: 'editor', projectId: savedState.project, showGallery: !!savedState.gallery }
@@ -313,8 +304,6 @@ function setProjectsView(next) {
   );
 }
 
-// Same idea for the Clients tab, which now opens onto a client rather than
-// staying a flat list.
 let clientsView =
   savedState.client && typeof savedState.client === 'string'
     ? { mode: 'editor', clientId: savedState.client }
@@ -326,15 +315,12 @@ function setClientsView(next) {
 }
 
 function showLoading(panel) {
-  // Only paint a placeholder into an EMPTY panel. Replacing already-rendered
-  // content with "Loading…" on every mutation is what made a save or a reorder
-  // read as a page refresh; leaving the current content up until the new one is
-  // ready is both calmer and more honest about what changed.
   if (!panel.childNodes.length) panel.replaceChildren(el('p', {}, 'Loading…'));
 }
 
 function renderActiveTab(panel) {
-  if (activeTabId === 'categories') renderCategoriesTab(panel);
+  if (activeTabId === 'inquiries') renderInquiriesTab(panel);
+  else if (activeTabId === 'categories') renderCategoriesTab(panel);
   else if (activeTabId === 'clients') enterClientsTab(panel);
   else if (activeTabId === 'logos') renderLogosTab(panel);
   else if (activeTabId === 'settings') renderSettingsTab(panel);
@@ -385,11 +371,6 @@ function renderApp() {
     )
   );
 
-  // Plain buttons in a nav, not ARIA role="tablist"/"tab": that pattern
-  // requires arrow-key navigation and a roving tabindex, which isn't
-  // implemented here — announcing "tab" semantics without matching behavior
-  // would be worse than not using them. aria-current mirrors how the rail
-  // marks its active project link.
   const tabButtons = TABS.map((t) =>
     el(
       'button',
@@ -408,9 +389,6 @@ function renderApp() {
   root.replaceChildren(el('div', { class: 'admin-app' }, topbar, tabsNav, panel));
 
   qs('#logout-btn').addEventListener('click', () => supabase.auth.signOut());
-  // Switching tabs swaps the PANEL only. Re-running renderApp() rebuilt the
-  // topbar too, which threw away any in-flight save indicator and made a tab
-  // change flash the whole screen.
   tabButtons.forEach((btn) =>
     btn.addEventListener('click', () => {
       if (btn.dataset.tab === activeTabId) return;
@@ -428,6 +406,133 @@ function renderApp() {
   renderActiveTab(panel);
 }
 
+// --- Inquiries tab -----------------------------------------------------------
+async function renderInquiriesTab(panel) {
+  showLoading(panel);
+  const { data: rows, error } = await supabase
+    .from('inquiries')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    const isMissingTable = /relation|schema cache|does not exist/i.test(error.message);
+    panel.replaceChildren(
+      el(
+        'section',
+        {},
+        el('h2', { class: 'admin-section__title' }, 'Inquiries'),
+        el(
+          'p',
+          { class: 'admin-error', 'aria-live': 'polite' },
+          isMissingTable
+            ? 'Run sql/010_conversion_architecture.sql in the Supabase SQL Editor to enable the project brief inbox.'
+            : `Failed to load inquiries: ${error.message}`
+        )
+      )
+    );
+    return;
+  }
+
+  if (!rows?.length) {
+    panel.replaceChildren(
+      el(
+        'section',
+        {},
+        el('h2', { class: 'admin-section__title' }, 'Inquiries'),
+        el('p', { class: 'admin-field__hint' }, 'No project briefs submitted yet. Briefs sent from /contact will appear here.')
+      )
+    );
+    return;
+  }
+
+  const cards = rows.map((item) => {
+    const dateStr = new Date(item.created_at).toLocaleDateString('en-GB', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
+
+    const statusSelect = el(
+      'select',
+      { class: 'admin-select', 'aria-label': 'Inquiry status' },
+      ...['new', 'replied', 'archived'].map((st) =>
+        el('option', { value: st, selected: item.status === st }, st[0].toUpperCase() + st.slice(1))
+      )
+    );
+    statusSelect.addEventListener('change', async () => {
+      await withSaveState(
+        supabase.from('inquiries').update({ status: statusSelect.value }).eq('id', item.id).throwOnError()
+      );
+      renderInquiriesTab(panel);
+    });
+
+    const deleteBtn = el('button', { class: 'admin-btn admin-btn--icon admin-btn--danger', type: 'button' }, 'Delete');
+    deleteBtn.addEventListener('click', async () => {
+      if (!confirm(`Delete inquiry from ${item.name}?`)) return;
+      await withSaveState(supabase.from('inquiries').delete().eq('id', item.id).throwOnError());
+      renderInquiriesTab(panel);
+    });
+
+    const subject = encodeURIComponent(`Project Inquiry — ${item.organization || item.name}`);
+    const replyLink = el(
+      'a',
+      { class: 'admin-btn admin-btn--primary', href: `mailto:${item.email}?subject=${subject}` },
+      'Reply ↗'
+    );
+
+    const pills = [
+      ...(item.services || []),
+      item.idea_stage ? `Stage: ${item.idea_stage}` : null,
+      item.budget_range ? `Budget: ${item.budget_range}` : null,
+      item.timeline ? `Timeline: ${item.timeline}` : null,
+    ].filter(Boolean);
+
+    return el(
+      'article',
+      { class: 'admin-inquiry-card' },
+      el(
+        'div',
+        { class: 'admin-inquiry-card__head' },
+        el(
+          'div',
+          { class: 'admin-list__main' },
+          el('span', { class: 'admin-list__title' }, `${item.name}${item.organization ? ` · ${item.organization}` : ''}`),
+          el('span', { class: 'admin-list__meta' }, `${item.email} · ${dateStr}`)
+        ),
+        el(
+          'div',
+          { class: 'admin-list__actions' },
+          el(
+            'span',
+            { class: `admin-badge${item.status === 'new' ? ' admin-badge--live' : ''}` },
+            (item.status || 'new').toUpperCase()
+          ),
+          statusSelect,
+          replyLink,
+          deleteBtn
+        )
+      ),
+      pills.length
+        ? el(
+            'div',
+            { class: 'admin-inquiry-pills' },
+            ...pills.map((p) => el('span', { class: 'admin-inquiry-pill' }, p))
+          )
+        : null,
+      el('p', { class: 'admin-inquiry-card__body' }, item.message)
+    );
+  });
+
+  panel.replaceChildren(
+    el(
+      'section',
+      {},
+      el('h2', { class: 'admin-section__title' }, `Inquiries (${rows.length})`),
+      el('div', { class: 'admin-list' }, ...cards)
+    )
+  );
+}
+
 // --- Categories tab --------------------------------------------------------------
 function categoryForm(existing) {
   const nameInput = el('input', {
@@ -436,7 +541,7 @@ function categoryForm(existing) {
     value: existing?.name || '',
   });
   const slugInput = el('input', { class: 'admin-input', value: existing?.slug || '' });
-  let slugTouched = !!existing; // don't auto-slug over an existing category's slug
+  let slugTouched = !!existing;
   nameInput.addEventListener('input', () => {
     if (!slugTouched) slugInput.value = slugify(nameInput.value);
   });
@@ -565,10 +670,6 @@ const LAYOUT_OPTIONS = [
   { value: 'reel', label: 'Reel', hint: 'A single video, poster frame + click to play.' },
 ];
 
-// Clients carry their project count so the dropdown can say "RUSA (2 projects)".
-// That count is the whole affordance behind client grouping: picking an existing
-// client is what files a new job under the same name on the site, and the number
-// is the only place that is visible at the moment of choosing.
 async function fetchClients() {
   const [{ data: clients }, { data: rows }] = await Promise.all([
     supabase.from('clients').select('id, name').order('name'),
@@ -623,14 +724,52 @@ function projectForm(project, categories, clients, onSaved, onCancel) {
     newClientInput.hidden = clientSelect.value !== '__new__';
   });
 
-  const summary = el('input', { class: 'admin-input', value: project?.summary || '', maxlength: 140 });
+  const summary = el('input', {
+    class: 'admin-input',
+    placeholder: 'Problem → System → Outcome in one crisp sentence',
+    value: project?.summary || '',
+    maxlength: 140,
+  });
   const dateMade = el('input', { class: 'admin-input', placeholder: 'e.g. May 2026', value: project?.date_made || '' });
   const services = el('input', {
     class: 'admin-input',
-    placeholder: 'Comma-separated, e.g. Branding, Social',
+    placeholder: 'Comma-separated, e.g. Brand Strategy, Visual Identity, Guidelines',
     value: (project?.services || []).join(', '),
   });
-  const description = el('textarea', { class: 'admin-textarea' }, project?.description || '');
+
+  const parsed = parseCaseStudyDescription(project?.description);
+  const challengeInput = el(
+    'textarea',
+    {
+      class: 'admin-textarea',
+      placeholder: 'What business problem, fragmented visuals, or incomplete brief did the organization bring us?',
+    },
+    parsed.challenge
+  );
+  const ideaInput = el(
+    'textarea',
+    {
+      class: 'admin-textarea',
+      placeholder: 'How did we structure the strategy and positioning to bring clarity?',
+    },
+    parsed.idea
+  );
+  const systemInput = el(
+    'textarea',
+    {
+      class: 'admin-textarea',
+      placeholder: 'What identity rules, typography, colour, motion, and real-world applications did we build?',
+    },
+    parsed.system
+  );
+  const outcomeInput = el(
+    'textarea',
+    {
+      class: 'admin-textarea',
+      placeholder: 'What changed after handover—adoption across teams, brand consistency, or measurable reach?',
+    },
+    parsed.outcome
+  );
 
   const layoutSelect = el(
     'select',
@@ -646,11 +785,6 @@ function projectForm(project, categories, clients, onSaved, onCancel) {
     layoutHint.textContent = LAYOUT_OPTIONS.find((o) => o.value === layoutSelect.value).hint;
   });
 
-  // Brand identity case studies get Deck by default — that category is what the
-  // seamless full-width flow was built for. This is a suggestion, not a lock:
-  // it only ever fires on a NEW project whose layout hasn't been set by hand, so
-  // an existing project's saved layout is never overwritten, and one manual
-  // change to the dropdown stops it adjusting again.
   const DECK_DEFAULT_CATEGORY_SLUG = 'brand-identity-systems';
   let layoutTouched = !isNew;
   layoutSelect.addEventListener('change', () => {
@@ -668,6 +802,7 @@ function projectForm(project, categories, clients, onSaved, onCancel) {
   suggestLayoutForCategory();
 
   const isPublished = el('input', { type: 'checkbox', checked: project?.is_published ?? true });
+  const isFeatured = el('input', { type: 'checkbox', checked: project?.is_featured ?? false });
 
   const coverInput = el('input', { type: 'file', accept: 'image/*' });
   const coverPreview = el(
@@ -683,8 +818,6 @@ function projectForm(project, categories, clients, onSaved, onCancel) {
     coverWarning.replaceChildren(el('p', { class: 'admin-field__hint' }, 'Compressing…'));
     pendingCover = await compressImage(file);
     coverWarning.replaceChildren(fieldSizeWarning(pendingCover.blob.size));
-    // data: URL, not URL.createObjectURL — the CSP's img-src allows data: but
-    // not blob:, and we keep the CSP strict rather than widen it for a preview.
     const previewSrc = await blobToDataUrl(pendingCover.blob);
     coverPreview.replaceChildren(el('img', { src: previewSrc, alt: '', class: 'admin-cover-preview' }));
   });
@@ -697,29 +830,40 @@ function projectForm(project, categories, clients, onSaved, onCancel) {
     'form',
     { class: 'admin-form' },
     el('div', { class: 'admin-form__row' }, field('Title', title), field('Slug', slug)),
-    el('div', { class: 'admin-form__row' },
+    el(
+      'div',
+      { class: 'admin-form__row' },
       field('Category', categorySelect),
       field(
         'Client',
         [clientSelect, newClientInput],
-        'Pick the EXISTING client for repeat work. Two projects under the same client share one card on the home page and one entry in the menu. Only use “Add new client” for someone genuinely new.'
+        'Pick the EXISTING client for repeat work. Two projects under the same client share one card on the home page and one entry in the menu.'
       )
     ),
     field('Summary (home card subtitle)', summary),
     el('div', { class: 'admin-form__row' }, field('Date', dateMade), field('Services', services)),
-    field('Description', description),
+    el(
+      'div',
+      { class: 'admin-narrative-group' },
+      el('p', { class: 'admin-client-group__label' }, 'Case Study Narrative (4-Part Conversion Arc)'),
+      field('01 · Challenge', challengeInput),
+      field('02 · Strategic Idea', ideaInput),
+      field('03 · Visual System', systemInput),
+      field('04 · Outcome', outcomeInput)
+    ),
     field('Layout', [layoutSelect, layoutHint]),
-    field('Cover image', [coverInput, coverWarning, coverPreview]),
+    field(
+      'Cover image (16:10 real-world application mockup)',
+      [coverInput, coverWarning, coverPreview],
+      'Use an environmental mockup, packaging, UI screen, or brand guidelines spread—not a flat logo on white.'
+    ),
     el('label', { class: 'admin-checkbox' }, isPublished, 'Published (visible to site visitors)'),
+    el('label', { class: 'admin-checkbox' }, isFeatured, 'Feature on home page (curated Selected Work)'),
     errorEl,
     el('div', { class: 'admin-form__actions' }, submitBtn, cancelBtn)
   );
 
-  // onCancel lets the Clients tab reuse this form and send Cancel back to the
-  // client it was opened from, instead of dumping you in the Projects list.
-  cancelBtn?.addEventListener('click', () =>
-    onCancel ? onCancel() : renderProjectsTab(qs('#admin-panel'))
-  );
+  cancelBtn?.addEventListener('click', () => (onCancel ? onCancel() : renderProjectsTab(qs('#admin-panel'))));
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -733,10 +877,6 @@ function projectForm(project, categories, clients, onSaved, onCancel) {
       if (clientSelect.value === '__new__') {
         const name = newClientInput.value.trim();
         if (!name) throw new Error('Enter a name for the new client, or pick an existing one.');
-        // Typing a name that already exists used to mint a SECOND client row, so
-        // the two jobs looked unrelated on the site even though they were for
-        // the same people. Match on the slug rather than the raw string so
-        // "RUSA", "rusa" and "R.U.S.A." all land on the existing client.
         const key = slugify(name);
         const existing = clients.find((c) => slugify(c.name) === key);
         if (existing) {
@@ -760,22 +900,22 @@ function projectForm(project, categories, clients, onSaved, onCancel) {
         summary: summary.value.trim() || null,
         date_made: dateMade.value.trim() || null,
         services: services.value.split(',').map((s) => s.trim()).filter(Boolean),
-        description: description.value.trim() || null,
+        description: serializeCaseStudyDescription({
+          challenge: challengeInput.value,
+          idea: ideaInput.value,
+          system: systemInput.value,
+          outcome: outcomeInput.value,
+        }),
         layout: layoutSelect.value,
         is_published: isPublished.checked,
         updated_at: new Date().toISOString(),
       };
 
-      // A project filed under a client needs a position in THAT CLIENT's run
-      // (sql/008), or it has no place in an order the client owns. Appended to
-      // the end, so adding work never displaces what is already arranged.
-      //
-      // The probe keeps this entirely optional: a database without sql/008
-      // returns an error for the unknown column, the field is left out of the
-      // payload, and the client page falls back to category order exactly as
-      // it did before. Moving a project to a DIFFERENT client re-positions it,
-      // since its old position belonged to someone else's run; detaching it
-      // clears the position rather than leaving a dangling one.
+      const { error: featuredProbe } = await supabase.from('projects').select('is_featured').limit(1);
+      if (!featuredProbe) {
+        payload.is_featured = isFeatured.checked;
+      }
+
       const { error: probeError } = await supabase
         .from('projects')
         .select('client_sort_order')
@@ -830,14 +970,8 @@ function projectForm(project, categories, clients, onSaved, onCancel) {
   return form;
 }
 
-// The data behind whatever the Projects tab last painted. Held so a reorder can
-// redraw from memory instead of refetching: the swap is a pure local operation,
-// and a round trip to the database only to render the same rows back is what
-// made pressing ↑ blank the list and rebuild it.
 let projectsData = null;
 
-// Matches the ordering of the tab's query (.order('category_id').order('sort_order'))
-// so a repaint after a local swap groups exactly as a fresh fetch would.
 function compareProjects(a, b) {
   return (
     String(a.category_id).localeCompare(String(b.category_id)) ||
@@ -852,9 +986,6 @@ async function moveProject(projectsInCategory, id, direction) {
   const a = projectsInCategory[i];
   const b = projectsInCategory[j];
 
-  // Swap locally and repaint FIRST. These are the same object references the
-  // tab was painted from, so the new order is on screen in the same frame the
-  // button was pressed, and the write below just catches up.
   const aSort = a.sort_order;
   const bSort = b.sort_order;
   const role = direction < 0 ? 'up' : 'down';
@@ -870,16 +1001,12 @@ async function moveProject(projectsInCategory, id, direction) {
       ])
     );
   } catch {
-    // Put the rows back where they were rather than leaving the screen showing
-    // an order the database does not have. setSaveState already said "Error".
     a.sort_order = aSort;
     b.sort_order = bSort;
     repaintProjects(a.id, role);
   }
 }
 
-// Re-sort from the local rows and redraw, then hand focus back to the button
-// that was just pressed on the project that moved.
 function repaintProjects(focusId, role) {
   if (!projectsData) return;
   const panel = qs('#admin-panel');
@@ -936,8 +1063,6 @@ async function renderProjectsTab(panel, focusProjectId) {
   paintProjectsTab(panel, projectsData);
 }
 
-// Synchronous. Builds the whole tab from data already in hand, so a reorder is
-// a repaint rather than a reload.
 function paintProjectsTab(panel, { categories, projects, clients }) {
   setProjectsView({ mode: 'list' });
 
@@ -951,15 +1076,9 @@ function paintProjectsTab(panel, { categories, projects, clients }) {
 
   const sections = [];
   for (const [categoryId, list] of byCategory) {
-    // `i` is the project's index in the FULL category list, not in whatever
-    // client group it is rendered inside — up/down still reorders across the
-    // whole category, which is what sort_order means on the public site.
     const row = (p, i) => {
       const editBtn = el('button', { class: 'admin-btn admin-btn--icon', type: 'button' }, 'Edit');
       const galleryBtn = el('button', { class: 'admin-btn admin-btn--icon', type: 'button' }, 'Gallery');
-      // data-role + the row's data-project-id let moveProject put the keyboard
-      // back on the same button after the repaint, so ↑ ↑ ↑ walks a project up
-      // the list instead of dropping focus to the body on the first press.
       const upBtn = el('button', { class: 'admin-btn admin-btn--icon', type: 'button', 'data-role': 'up', disabled: i === 0 }, '↑');
       const downBtn = el('button', { class: 'admin-btn admin-btn--icon', type: 'button', 'data-role': 'down', disabled: i === list.length - 1 }, '↓');
       const deleteBtn = el('button', { class: 'admin-btn admin-btn--icon admin-btn--danger', type: 'button' }, 'Delete');
@@ -984,15 +1103,12 @@ function paintProjectsTab(panel, { categories, projects, clients }) {
             `/${p.slug || '(no slug)'} · ${p.layout} · ${clientName || 'Independent'}`
           )
         ),
+        p.is_featured ? el('span', { class: 'admin-badge admin-badge--featured' }, 'Featured') : null,
         el('span', { class: `admin-badge${p.is_published ? ' admin-badge--live' : ''}` }, p.is_published ? 'Live' : 'Draft'),
         el('div', { class: 'admin-list__actions' }, upBtn, downBtn, galleryBtn, editBtn, deleteBtn)
       );
     };
 
-    // Repeat clients are boxed together under their name, mirroring exactly how
-    // the home grid and the rail present them. Seeing "RUSA · 2 projects" here
-    // is the confirmation that the second job landed on the existing client
-    // rather than on a new one that happens to be spelled the same.
     const counts = new Map();
     for (const p of list) {
       if (p.client_id) counts.set(p.client_id, (counts.get(p.client_id) || 0) + 1);
@@ -1039,8 +1155,6 @@ function paintProjectsTab(panel, { categories, projects, clients }) {
   panel.replaceChildren(el('div', { class: 'admin-form__actions' }, newBtn), ...sections);
 }
 
-// Entry point for the Projects tab. Reopens the editor the tab was left on
-// instead of always landing on the list.
 async function enterProjectsTab(panel) {
   const { mode, projectId, showGallery } = projectsView;
   if (mode !== 'editor' || !projectId) {
@@ -1053,8 +1167,6 @@ async function enterProjectsTab(panel) {
     supabase.from('projects').select('*').eq('id', projectId).maybeSingle(),
     fetchClients(),
   ]);
-  // Deleted from another window, or the row is simply gone: fall back to the
-  // list rather than showing an editor for nothing.
   if (!project) {
     setProjectsView({ mode: 'list' });
     renderProjectsTab(panel);
@@ -1064,10 +1176,6 @@ async function enterProjectsTab(panel) {
 }
 
 function renderProjectEditor(panel, project, categories, clients, { showGallery = false, returnTo } = {}) {
-  // Remembered so a trip to another tab (or a browser tab switch) comes back to
-  // this project rather than to the list. Skipped when the editor was opened
-  // from the Clients tab (returnTo is set): the Projects tab should still be
-  // wherever IT was left, not follow a detour taken somewhere else.
   if (!returnTo) {
     setProjectsView(
       project?.id ? { mode: 'editor', projectId: project.id, showGallery } : { mode: 'list' }
@@ -1096,9 +1204,6 @@ function renderProjectEditor(panel, project, categories, clients, { showGallery 
 }
 
 // --- Gallery manager (project_media) ------------------------------------------
-// Rewrite sort_order to match array position after a drag. Only rows that
-// actually moved are sent, so nudging one image up a slot is a couple of
-// updates rather than one per image in the gallery.
 async function persistAssetOrder(assets) {
   const changed = assets.map((a, i) => ({ a, i })).filter(({ a, i }) => a.sort_order !== i);
   if (!changed.length) return;
@@ -1122,15 +1227,6 @@ async function deleteAsset(asset) {
   );
 }
 
-// The gallery updates IN PLACE. Every mutation used to end with a call back
-// into this function, which refetched the rows and rebuilt every card — so
-// dropping a dragged image, or finishing an upload, made the whole gallery
-// blank and redraw. It reads as the page refreshing under you, and it throws
-// away scroll position and any half-typed alt text in a sibling card.
-//
-// So: this runs ONCE per project. After that, uploads append cards, deletes
-// remove them, and reorders move the existing nodes. The DOM is the source of
-// truth for order; `byId` holds the row data.
 async function renderGalleryManager(container, project) {
   if (!container.childNodes.length) container.replaceChildren(el('p', {}, 'Loading gallery…'));
   const { data, error } = await supabase
@@ -1150,9 +1246,6 @@ async function renderGalleryManager(container, project) {
   const nodes = () => qsa('.admin-asset', grid);
   const orderedAssets = () => nodes().map((n) => byId.get(n.dataset.assetId)).filter(Boolean);
 
-  // The only thing that goes stale when cards move: which arrows are at the
-  // ends, and the handle's "image 3 of 9". Refreshed by walking the DOM, which
-  // costs nothing at this size and cannot disagree with what is on screen.
   function refreshControls() {
     const list = nodes();
     list.forEach((node, i) => {
@@ -1175,10 +1268,6 @@ async function renderGalleryManager(container, project) {
     }
   }
 
-  // Reordering is driven by geometry on the GRID, not by a drop landing on a
-  // particular card. The grid is multi-column with gaps between cards, so
-  // per-card drop targets miss often; comparing against every card's centre
-  // never does.
   let draggingEl = null;
 
   function insertionTarget(x, y) {
@@ -1192,8 +1281,6 @@ async function renderGalleryManager(container, project) {
       const distance = Math.hypot(x - cx, y - cy);
       if (distance < bestDistance) {
         bestDistance = distance;
-        // Same row: the pointer's side of the centre decides. Different row:
-        // above the centre means insert before it.
         const sameRow = Math.abs(y - cy) < r.height / 2;
         best = { node, before: sameRow ? x < cx : y < cy };
       }
@@ -1203,12 +1290,10 @@ async function renderGalleryManager(container, project) {
 
   grid.addEventListener('dragover', (e) => {
     if (!draggingEl) return;
-    e.preventDefault(); // marks the grid as a valid drop target
+    e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
     const target = insertionTarget(e.clientX, e.clientY);
     if (!target) return;
-    // Live reorder, so the card visibly moves under the cursor and the final
-    // position is never a surprise.
     grid.insertBefore(draggingEl, target.before ? target.node : target.node.nextSibling);
   });
   grid.addEventListener('drop', (e) => e.preventDefault());
@@ -1221,8 +1306,6 @@ async function renderGalleryManager(container, project) {
       'aria-label': isVideo ? 'Accessible label (required)' : 'Alt text (required)',
       value: asset.alt || '',
     });
-    // For a video this IS the description, and unlike an image caption it is
-    // rendered in every mode including deck — see renderDeck in js/project.js.
     const captionInput = el('input', {
       class: 'admin-input',
       placeholder: isVideo ? 'Description (shown under the video)' : 'Caption (optional)',
@@ -1250,14 +1333,12 @@ async function renderGalleryManager(container, project) {
       asset.caption = caption;
     });
 
-    // Move the NODE, then save. Same path the drag takes, so both routes end up
-    // writing exactly what is on screen.
     upBtn.addEventListener('click', async () => {
       const prev = figure.previousElementSibling;
       if (!prev) return;
       grid.insertBefore(figure, prev);
       refreshControls();
-      upBtn.focus(); // the button moved with the card; keep the keyboard on it
+      upBtn.focus();
       await saveOrder(errorEl);
     });
     downBtn.addEventListener('click', async () => {
@@ -1280,15 +1361,9 @@ async function renderGalleryManager(container, project) {
       byId.delete(String(asset.id));
       figure.remove();
       refreshControls();
-      // The rows below it just closed a gap in sort_order. Harmless to the site
-      // (it orders by sort_order, not by its exact values) but tidied anyway so
-      // the numbers stay a straight 0..n-1.
       await saveOrder(null);
     });
 
-    // Drag to reorder. The arrow buttons stay: dragging is pointer-only, so
-    // removing them would leave keyboard and screen-reader users with no way to
-    // reorder at all. Drag is the fast path, arrows are the accessible one.
     const dragHandle = el(
       'button',
       {
@@ -1300,10 +1375,6 @@ async function renderGalleryManager(container, project) {
       '⠿'
     );
 
-    // NOT draggable by default. A permanently-draggable figure makes the browser
-    // claim the pointer gesture inside the alt/caption inputs, so text cannot be
-    // selected and a drag started from the handle button behaves inconsistently.
-    // Draggability is switched on only while the handle is held (see below).
     const figure = el(
       'figure',
       { class: 'admin-asset', draggable: 'false', 'data-asset-id': asset.id },
@@ -1333,8 +1404,6 @@ async function renderGalleryManager(container, project) {
       el('div', { class: 'admin-asset__actions' }, upBtn, downBtn, saveBtn, deleteBtn)
     );
 
-    // Arm on handle press only, so the alt/caption inputs keep normal pointer
-    // behaviour the rest of the time.
     dragHandle.addEventListener('pointerdown', () => {
       figure.draggable = true;
     });
@@ -1348,19 +1417,11 @@ async function renderGalleryManager(container, project) {
         return;
       }
       draggingEl = figure;
-      // Firefox will not start a drag unless some data is set, even though the
-      // reorder below never reads it back.
       e.dataTransfer.setData('text/plain', String(asset.id));
       e.dataTransfer.effectAllowed = 'move';
       figure.classList.add('admin-asset--dragging');
     });
 
-    // dragend ALWAYS fires — including when the pointer is released over a grid
-    // gap or outside the list entirely. The previous version persisted from a
-    // `drop` handler on each card, so releasing anywhere else silently did
-    // nothing, which is exactly the "drag works but the order never changes"
-    // symptom. Reading the DOM's final order here removes that whole class of
-    // failure, and surfaces any save error instead of swallowing it.
     figure.addEventListener('dragend', async () => {
       figure.draggable = false;
       figure.classList.remove('admin-asset--dragging');
@@ -1382,8 +1443,6 @@ async function renderGalleryManager(container, project) {
     if (!files.length) return;
     fileInput.disabled = true;
     const oversize = [];
-    // Position in the grid, not a re-read of the table: the cards already on
-    // screen are the order, and appending after them is what the eye expects.
     let nextSort = nodes().length;
 
     try {
@@ -1392,14 +1451,9 @@ async function renderGalleryManager(container, project) {
         uploadStatus.textContent = video
           ? `Uploading ${i + 1} of ${files.length} — video, ${(file.size / 1024 / 1024).toFixed(1)}MB, this can take a while…`
           : `Uploading ${i + 1} of ${files.length}…`;
-        // Images are re-encoded to WebP and capped at 1920px; a video is sent
-        // as-is, since there is no transcode to do in a browser worth having.
         const uploaded = video
           ? await uploadVideo(file, project.slug, `video-${nextSort}`)
           : await uploadImage(file, project.slug, `gallery-${nextSort}`);
-        // .select() so the new row comes back with its id and can be turned
-        // straight into a card. Without it the only way to learn the id was to
-        // refetch the whole gallery, which is what forced the full redraw.
         const { data: row, error: insertError } = await supabase
           .from('project_media')
           .insert({
@@ -1418,9 +1472,6 @@ async function renderGalleryManager(container, project) {
         byId.set(String(row.id), row);
         grid.append(assetCard(row));
         refreshControls();
-        // Two different thresholds: an image over 500KB failed to compress
-        // well, while a video is simply big by nature and only worth flagging
-        // when it is big enough to hurt the page.
         if (video ? uploaded.bytes > WARN_VIDEO_BYTES : uploaded.bytes > WARN_BYTES) {
           oversize.push(
             video
@@ -1430,8 +1481,6 @@ async function renderGalleryManager(container, project) {
         }
         nextSort += 1;
       }
-      // replaceChildren is a native DOM call, not el(): it stringifies a null
-      // child into the literal text "null" rather than skipping it.
       uploadStatus.replaceChildren('Done. Add alt text below before publishing.');
       if (oversize.length) {
         uploadStatus.append(
@@ -1441,14 +1490,14 @@ async function renderGalleryManager(container, project) {
       try {
         localStorage.setItem(CONTENT_STAMP_KEY, String(Date.now()));
       } catch {
-        /* private mode / quota — the rail cache's TTL still expires on its own */
+        /* private mode / quota */
       }
     } catch (err) {
       uploadStatus.replaceChildren(el('span', { class: 'admin-error' }, `Upload failed: ${err.message}`));
       setSaveState('error', err.message);
     } finally {
       fileInput.disabled = false;
-      fileInput.value = ''; // so re-picking the same file fires `change` again
+      fileInput.value = '';
     }
   });
 
@@ -1461,7 +1510,7 @@ async function renderGalleryManager(container, project) {
       el(
         'p',
         { class: 'admin-field__hint' },
-        `Images are re-encoded to WebP and capped at ${MAX_UPLOAD_DIMENSION}px. Video is uploaded exactly as picked — any aspect ratio works and the page adapts to it, so crop it however the work wants. Export MP4 (H.264 + AAC) so every browser can play it, and keep it under ${MAX_VIDEO_BYTES / 1024 / 1024}MB.`
+        `Images are re-encoded to WebP and capped at ${MAX_UPLOAD_DIMENSION}px. Video is uploaded exactly as picked — export MP4 (H.264 + AAC) under ${MAX_VIDEO_BYTES / 1024 / 1024}MB.`
       ),
       uploadStatus
     )
@@ -1469,23 +1518,6 @@ async function renderGalleryManager(container, project) {
 }
 
 // --- Clients tab ----------------------------------------------------------------
-// A client with 2+ published projects collapses into ONE card on the home grid
-// and gets its own page. This tab is where that PARENT card is set: its banner
-// and its subtitle, independent of the projects underneath it. Without this the
-// card could only borrow the first project's cover, so changing how the client
-// reads on the homepage meant re-cropping a project's own banner.
-//
-// Clients are still CREATED from the project form ("+ Add new client…") — there
-// is no add form here on purpose, since a client with no work attached to it
-// renders nowhere and is only a stray row.
-
-/** One image picker: file input, client-side compression, preview, clear, and
- * the measure-an-old-upload fallback. The client form has TWO of these since
- * sql/009 (the card image and the page banner) and they behave identically, so
- * the behaviour lives here once rather than being written out twice and drifting.
- *
- * `urlKey`/`wKey`/`hKey` name the columns this picker writes, which is the only
- * thing that differs between the two. */
 function bannerPicker({ url, width, urlKey, wKey, hKey, clearedNote }) {
   const input = el('input', { type: 'file', accept: 'image/*' });
   const preview = el('div', {}, url ? el('img', { src: url, alt: '', class: 'admin-cover-preview' }) : null);
@@ -1493,10 +1525,6 @@ function bannerPicker({ url, width, urlKey, wKey, hKey, clearedNote }) {
   let pending = null;
   let cleared = false;
 
-  // An image uploaded by the OLD codebase has no stored dimensions, so nothing
-  // can reserve its space or build a srcset. Measure it once here and fold the
-  // result into the next save, rather than writing to the row behind Jesse's
-  // back the moment he opens the tab.
   let measured = null;
   if (url && !width) {
     const probe = new Image();
@@ -1516,12 +1544,9 @@ function bannerPicker({ url, width, urlKey, wKey, hKey, clearedNote }) {
       fieldSizeWarning(pending.blob.size),
       el('p', { class: 'admin-field__hint' }, `Will be saved at ${pending.width}×${pending.height}.`)
     );
-    // data: URL, not URL.createObjectURL — the CSP's img-src allows data: but
-    // not blob:, and we keep the CSP strict rather than widen it for a preview.
     preview.replaceChildren(el('img', { src: await blobToDataUrl(pending.blob), alt: '', class: 'admin-cover-preview' }));
   });
 
-  // Clearing is a real setting, not a no-op: it puts the fallback back.
   const clearBtn = el('button', { class: 'admin-btn', type: 'button' }, 'Clear');
   clearBtn.addEventListener('click', () => {
     cleared = true;
@@ -1534,9 +1559,6 @@ function bannerPicker({ url, width, urlKey, wKey, hKey, clearedNote }) {
   return {
     control: [input, warning, preview],
     clearBtn: url ? clearBtn : null,
-    /** Folds this picker's result into the row about to be saved. Uploads only
-     * when there is something new, so opening and saving a client without
-     * touching the images re-uploads nothing. */
     async applyTo(payload, pathPrefix, label) {
       if (pending) {
         const uploaded = await uploadImage(
@@ -1563,18 +1585,8 @@ function clientForm(client, projectCount, onSaved) {
   const name = el('input', { class: 'admin-input', required: true, value: client.name || '' });
   const summary = el('input', { class: 'admin-input', maxlength: 140, value: client.description || '' });
 
-  // card_title arrives with sql/007. PostgREST returns every column of the row,
-  // so the key being present is a reliable probe for whether the migration has
-  // run. Probing beats trying the write and handling the failure: the field is
-  // simply not offered until it can actually be saved, and the rest of the tab
-  // keeps working in the meantime.
   const hasCardTitle = 'card_title' in client;
   const cardTitle = el('input', { class: 'admin-input', value: client.card_title || '' });
-
-  // The CARD image and the PAGE banner are two different shapes and, since
-  // sql/009, two different columns. cover_w is the probe for whether that
-  // migration has run — PostgREST omits a column it does not have, so its
-  // absence means the card field cannot be saved yet and is not offered.
   const hasCardCover = 'cover_w' in client;
 
   const cardPicker = bannerPicker({
@@ -1606,18 +1618,18 @@ function clientForm(client, projectCount, onSaved) {
     field(
       'Name',
       name,
-      `The organisation's real name. Printed under "Client" on every project page and used in the Client dropdown. The client page URL is built from it, so renaming changes /clients/${slugify(client.name) || '…'} and any old link stops working.`
+      `The organisation's real name. Printed under "Client" on every project page and used in the Client dropdown. The client page URL is built from it (/clients/${slugify(client.name) || '…'}).`
     ),
     hasCardTitle
       ? field(
           'Card title (home page)',
           cardTitle,
-          'The heading on the home card and the client page. Left empty it uses the name above. Editing this does NOT change what project pages show, and does NOT change the URL.'
+          'The heading on the home card and the client page. Left empty it uses the name above.'
         )
       : field(
           'Card title (home page)',
           el('input', { class: 'admin-input', value: client.name || '', disabled: true }),
-          'Needs sql/007_client_card_title.sql run in the Supabase dashboard. Until then the card uses the name above.'
+          'Needs sql/007_client_card_title.sql run in the Supabase dashboard.'
         ),
     field(
       'Summary (card subtitle)',
@@ -1628,19 +1640,19 @@ function clientForm(client, projectCount, onSaved) {
       ? field(
           'Card image (home page)',
           [...cardPicker.control, cardPicker.clearBtn].filter(Boolean),
-          'The image for this client’s card on the home grid — roughly portrait, since that is the shape the card crops to. Left empty it falls back to the page banner below, and then to the first project’s banner, which is what every client did before this field existed.'
+          'The image for this client’s card on the home grid (16:10 application mockup recommended).'
         )
       : field(
           'Card image (home page)',
           el('input', { class: 'admin-input', value: 'Uses the page banner below', disabled: true }),
-          'Needs sql/009_client_card_cover.sql run in the Supabase dashboard. Until then the card and the client page share the one banner.'
+          'Needs sql/009_client_card_cover.sql run in the Supabase dashboard.'
         ),
     field(
       'Page banner (wide)',
       [...pagePicker.control, pagePicker.clearBtn].filter(Boolean),
       `The wide banner across the top of this client’s own page${
         projectCount ? ` (${projectCount} project${projectCount === 1 ? '' : 's'})` : ''
-      }. Upload it at the shape it is shown in — full page width, roughly 16:9. This is the banner the older control-tee.vercel.app site reads, so changing it changes that site too.`
+      }.`
     ),
     errorEl,
     el('div', { class: 'admin-form__actions' }, submitBtn, cancelBtn)
@@ -1654,10 +1666,6 @@ function clientForm(client, projectCount, onSaved) {
     submitBtn.disabled = true;
 
     try {
-      // `description` and `banner_url` are LIVE columns that predate this
-      // rebuild — reused rather than duplicated, so the banner already on
-      // Riara University from the old codebase shows up instead of having to be
-      // uploaded again. See sql/006 for why cover_url/summary went unused.
       const payload = { name: nameValue, description: summary.value.trim() || null };
       if (hasCardTitle) payload.card_title = cardTitle.value.trim() || null;
       const prefix = `clients/${slugify(nameValue) || client.id}`;
@@ -1666,13 +1674,8 @@ function clientForm(client, projectCount, onSaved) {
       await withSaveState(supabase.from('clients').update(payload).eq('id', client.id).throwOnError());
       onSaved?.();
     } catch (err) {
-      // banner_w/banner_h arrive with sql/006 and cover_w/cover_h with sql/009.
-      // Until those run, PostgREST rejects the whole update rather than
-      // ignoring the unknown column, so name the likely migration instead of
-      // leaking the raw error. (The card field is already hidden when 009 is
-      // missing, so in practice this now points at 006.)
       errorEl.textContent = /column|schema cache/i.test(err.message)
-        ? `${err.message}. This needs sql/006_client_cover.sql (and sql/009_client_card_cover.sql for the card image) run in the Supabase dashboard first.`
+        ? `${err.message}. Run sql/006_client_cover.sql and sql/009_client_card_cover.sql in Supabase first.`
         : err.message;
       setSaveState('error', errorEl.textContent);
     } finally {
@@ -1683,21 +1686,6 @@ function clientForm(client, projectCount, onSaved) {
   return form;
 }
 
-// --- Client editor: one client, its card and all its work ----------------------
-// Repeat work for a client reads as ONE body of work on the site, so it should
-// be editable as one too. Before this the card lived in this tab while the
-// projects under it lived in Projects, and joining the two up was a matter of
-// remembering which was which. Opening a client here now shows both: the card
-// at the top, the work beneath it.
-//
-// The breakdown only becomes the POINT once a client has a second project —
-// the same threshold the site uses to collapse them into one card and give
-// them a page. With one project it still lists, with a note saying it renders
-// as a plain project card until there is a second published one.
-
-// Every project is fetched, not just this client's: sort_order is scoped to a
-// CATEGORY across all projects in it, so reordering safely means knowing the
-// whole category, not one client's slice of it.
 async function loadClientEditorData(clientId) {
   const [{ data: client }, { data: projects }, { data: categories }] = await Promise.all([
     supabase.from('clients').select('*').eq('id', clientId).maybeSingle(),
@@ -1707,20 +1695,12 @@ async function loadClientEditorData(clientId) {
   return { client, projects: projects || [], categories: categories || [] };
 }
 
-// The same ordering the public client page uses (js/client.js): category order
-// first, then position within the category. Keeping the two in step is what
-// stops the admin showing an order the site does not.
 function orderedForCategory(projects, categoryId) {
   return projects
     .filter((p) => p.category_id === categoryId)
     .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0) || a.title.localeCompare(b.title));
 }
 
-// sql/008 adds projects.client_sort_order — a position within the CLIENT,
-// independent of category. PostgREST returns every column of a row, so the key
-// being present is a reliable probe for whether that migration has run. Before
-// it, ordering falls back to the category-scoped sort_order and the view groups
-// by category; after it, the client's work is one list it can order freely.
 function hasClientOrder(projects) {
   return projects.length > 0 && 'client_sort_order' in projects[0];
 }
@@ -1734,11 +1714,6 @@ function byClientPosition(a, b) {
   return a.title.localeCompare(b.title);
 }
 
-/**
- * Move a project up or down within its CLIENT, across categories. Renumbers the
- * client's whole run 0..n-1 so positions never collide or drift, and returns the
- * rows that actually changed. Only used once sql/008 is applied.
- */
 function reorderWithinClient(mine, project, direction) {
   const list = [...mine].sort(byClientPosition);
   const i = list.findIndex((p) => p.id === project.id);
@@ -1772,17 +1747,6 @@ async function persistClientOrder(changed) {
   );
 }
 
-/**
- * Move one of a client's projects up or down PAST ITS NEXT SIBLING FROM THE SAME
- * CLIENT, which is what the ↑/↓ mean in a view that only lists that client. The
- * whole category is then renumbered 0..n-1, so ties in sort_order (which the
- * seed data has) are resolved permanently instead of leaving the order
- * ambiguous. Returns the rows whose sort_order actually changed, or null when
- * the project is already at the end of its client's run.
- *
- * This is the PRE-sql/008 path, kept so the tab still works against a database
- * without that migration.
- */
 function reorderWithinCategory(projects, project, direction) {
   const list = orderedForCategory(projects, project.category_id);
   const i = list.findIndex((p) => p.id === project.id);
@@ -1823,7 +1787,6 @@ async function enterClientsTab(panel) {
   }
   showLoading(panel);
   const data = await loadClientEditorData(clientId);
-  // Deleted from another window, or the row is simply gone.
   if (!data.client) {
     setClientsView({ mode: 'list' });
     renderClientsTab(panel);
@@ -1844,8 +1807,6 @@ async function openClientEditor(panel, clientId) {
   paintClientEditor(panel, data);
 }
 
-// Synchronous, like paintProjectsTab: a reorder or a publish toggle repaints
-// from data already in hand rather than refetching, so the panel never blanks.
 function paintClientEditor(panel, data, focus) {
   const { client, projects, categories } = data;
   const mine = projects.filter((p) => String(p.client_id) === String(client.id));
@@ -1862,11 +1823,8 @@ function paintClientEditor(panel, data, focus) {
 
   const catById = new Map(categories.map((c) => [c.id, c]));
   const categoryLabel = (p) => catById.get(p.category_id)?.name || '';
-  // sql/008 applied? Decides both how the arrows behave and how the work is laid
-  // out below. Probed once here so the two can never disagree.
   const clientScoped = hasClientOrder(mine);
 
-  // --- one project row -------------------------------------------------------
   const projectRow = (p, indexInList, listLength) => {
     const upBtn = el('button', {
       class: 'admin-btn admin-btn--icon',
@@ -1886,12 +1844,9 @@ function paintClientEditor(panel, data, focus) {
       p.is_published ? 'Unpublish' : 'Publish');
     const errorEl = el('p', { class: 'admin-error', 'aria-live': 'polite' });
 
-    // With sql/008 the arrows move a project within the CLIENT and can cross
-    // categories; without it they fall back to moving it among its
-    // category-mates, which is all the category-scoped sort_order can express.
     const move = async (direction, role) => {
-      const field = clientScoped ? 'client_sort_order' : 'sort_order';
-      const before = new Map(projects.map((q) => [q.id, q[field]]));
+      const fieldName = clientScoped ? 'client_sort_order' : 'sort_order';
+      const before = new Map(projects.map((q) => [q.id, q[fieldName]]));
       const changed = clientScoped
         ? reorderWithinClient(mine, p, direction)
         : reorderWithinCategory(projects, p, direction);
@@ -1900,7 +1855,7 @@ function paintClientEditor(panel, data, focus) {
       try {
         await (clientScoped ? persistClientOrder(changed) : persistProjectOrder(changed));
       } catch (err) {
-        for (const q of projects) q[field] = before.get(q.id);
+        for (const q of projects) q[fieldName] = before.get(q.id);
         repaint({ id: p.id, role });
         console.error('[admin] client reorder failed:', err);
       }
@@ -1927,8 +1882,6 @@ function paintClientEditor(panel, data, focus) {
       }
     });
 
-    // Edits open the SAME project editor the Projects tab uses — one form, not
-    // a second one to keep in step. returnTo brings Save and Cancel back here.
     const openProject = async (showGallery) => {
       const clients = await fetchClients();
       renderProjectEditor(panel, p, categories, clients, {
@@ -1957,16 +1910,6 @@ function paintClientEditor(panel, data, focus) {
     );
   };
 
-  // --- the work ---------------------------------------------------------------
-  // Two shapes, decided by whether sql/008 has been applied.
-  //
-  // WITH client_sort_order: ONE list the client owns outright. Category becomes
-  // a label on the row rather than a boundary, because it no longer constrains
-  // the order — which is the whole point of that migration.
-  //
-  // WITHOUT it: grouped by category, because category order is then what
-  // actually decides the sequence on the client's page and hiding that would
-  // only make the arrows look broken when they refuse to cross a boundary.
   let groups;
   if (clientScoped) {
     const ordered = [...mine].sort(byClientPosition);
@@ -2003,21 +1946,9 @@ function paintClientEditor(panel, data, focus) {
       'p',
       { class: 'admin-field__hint' },
       mine.length
-        ? `${mine.length} project${mine.length === 1 ? '' : 's'} filed under this client, ${live} live. ↑ ↓ set the order they appear in on the client's page` +
-          (clientScoped
-            ? ', in one run across every category. Projects are filed under a client from the project’s own form.'
-            : '; category order decides which group comes first, so the arrows only move a project among its category-mates. Run sql/008 to order them freely. Projects are filed under a client from the project’s own form.')
-        : 'No projects are filed under this client yet. Open a project in the Projects tab and pick this client to add one.'
+        ? `${mine.length} project${mine.length === 1 ? '' : 's'} filed under this client, ${live} live.`
+        : 'No projects are filed under this client yet.'
     ),
-    live > 1
-      ? null
-      : el(
-          'p',
-          { class: 'admin-field__hint' },
-          live === 1
-            ? 'With one published project this client renders as a plain project card on the home page — no grouped card and no client page. Publish a second and it switches over automatically.'
-            : 'Nothing is published for this client yet, so it does not render on the site at all.'
-        ),
     ...groups
   );
 
@@ -2032,10 +1963,6 @@ function paintClientEditor(panel, data, focus) {
     workSection
   );
 
-  // Put the keyboard back on the control that was just used. Moving a project
-  // to the end of its run DISABLES the arrow that got it there, so fall back to
-  // the opposite arrow rather than dropping focus to the body and stranding a
-  // keyboard user mid-reorder.
   if (focus) {
     const row = qs(`.admin-list__row[data-project-id="${CSS.escape(String(focus.id))}"]`, panel);
     if (row) {
@@ -2065,9 +1992,6 @@ async function renderClientsTab(panel) {
   showLoading(panel);
   setClientsView({ mode: 'list' });
 
-  // select('*') rather than a named column list: it keeps this tab working
-  // whether or not sql/006 has been applied yet, instead of erroring on a
-  // column PostgREST hasn't seen.
   const [{ data: clients, error }, { data: projectRows }] = await Promise.all([
     supabase.from('clients').select('*').order('name'),
     supabase.from('projects').select('client_id, is_published'),
@@ -2114,8 +2038,6 @@ async function renderClientsTab(panel) {
             (c.card_title ? ` · card: “${c.card_title}”` : '')
         )
       ),
-      // Only a client with 2+ PUBLISHED projects actually gets a grouped card
-      // and a page — say so, so an unused banner is never a mystery.
       el(
         'span',
         { class: `admin-badge${live > 1 ? ' admin-badge--live' : ''}` },
@@ -2133,26 +2055,21 @@ async function renderClientsTab(panel) {
       el(
         'p',
         { class: 'admin-field__hint' },
-        'A client with two or more published projects becomes one card on the home page and gets its own page. Open a client to set that card and to arrange the work underneath it. New clients are added from the project form.'
+        'A client with two or more published projects becomes one card on the home page and gets its own page. Open a client to set that card and arrange the work underneath it.'
       ),
       rows.length ? el('div', { class: 'admin-list' }, ...rows) : el('p', { class: 'admin-field__hint' }, 'No clients yet.')
     )
   );
 }
 
-// --- Client logos tab (partner_logos -> the homepage marquee) -------------------
-// Quality in the marquee is decided at upload time, so the rules below are
-// ENFORCED, not merely suggested: a 60px-tall PNG cannot be rescued later, and
-// one soft logo drags down a strip where everything else is crisp.
-const LOGO_MIN_HEIGHT = 200; // renders at ~44px, so this still has retina headroom
+// --- Client logos tab (partner_logos) -------------------------------------------
+const LOGO_MIN_HEIGHT = 200;
 const LOGO_MAX_BYTES = 500 * 1024;
 
 async function uploadLogoFile(file) {
   if (file.size > LOGO_MAX_BYTES) {
     throw new Error(`That file is ${(file.size / 1024).toFixed(0)}KB. Keep logos under 500KB.`);
   }
-  // SVG is stored verbatim. Pushing a vector through the canvas would rasterise
-  // it and throw away the one property that keeps it sharp at any size.
   if (file.type === 'image/svg+xml') {
     const path = `partners/logo-${Date.now()}.svg`;
     const { error } = await supabase.storage
@@ -2166,7 +2083,7 @@ async function uploadLogoFile(file) {
   bitmap.close();
   if (height < LOGO_MIN_HEIGHT) {
     throw new Error(
-      `This logo is only ${height}px tall. Use at least ${LOGO_MIN_HEIGHT}px (400px, or an SVG, is better) or it will look soft as it scrolls.`
+      `This logo is only ${height}px tall. Use at least ${LOGO_MIN_HEIGHT}px (400px, or an SVG, is better).`
     );
   }
   const uploaded = await uploadImage(file, 'partners', 'logo');
@@ -2249,33 +2166,15 @@ async function renderLogosTab(panel) {
       'section',
       {},
       el('h2', { class: 'admin-section__title' }, 'Client logos'),
-      el(
-        'p',
-        { class: 'admin-field__hint' },
-        'These scroll in the homepage marquee, in the order they were added.'
-      ),
+      el('p', { class: 'admin-field__hint' }, 'These scroll in the homepage marquee, in the order they were added.'),
       grid
     ),
     el(
       'section',
       {},
       el('h2', { class: 'admin-section__title' }, 'Add a logo'),
-      el(
-        'div',
-        { class: 'admin-logo-spec' },
-        el('p', { class: 'admin-field__hint' }, 'For a crisp marquee, upload in this order of preference:'),
-        el(
-          'ul',
-          { class: 'admin-field__hint' },
-          el('li', {}, 'SVG is best. It stays sharp at any size and is stored as-is.'),
-          el('li', {}, 'Otherwise PNG or WebP with a TRANSPARENT background, at least 200px tall (400px is better).'),
-          el('li', {}, 'One colour, ideally white. Logos are shown at a single muted opacity, so full-colour marks look inconsistent next to each other.'),
-          el('li', {}, 'Trim the empty space around the mark, or it will float with odd gaps.'),
-          el('li', {}, 'Under 500KB.')
-        )
-      ),
       field('Client name', nameInput),
-      field('Logo file', fileInput),
+      field('Logo file (SVG or transparent PNG/WebP ≥ 200px tall)', fileInput),
       statusEl,
       errorEl,
       addBtn
@@ -2284,26 +2183,67 @@ async function renderLogosTab(panel) {
 }
 
 // --- Site & Contact settings tab ------------------------------------------------
-const SETTINGS_FIELDS = [
-  { id: 'brand_tagline', label: 'Tagline (shown under the logo/name)', type: 'input' },
-  { id: 'contact_email', label: 'Contact email', hint: 'Used for the rail’s Contact link (mailto:).', type: 'input' },
-  { id: 'social_instagram_url', label: 'Instagram URL', type: 'input' },
-  { id: 'social_behance_url', label: 'Behance URL', type: 'input' },
-  { id: 'social_linkedin_url', label: 'LinkedIn URL', type: 'input' },
-  // Home band. Kept separate from the About copy on purpose: this headline is
-  // the homepage h1, so it carries first impression and SEO weight, where the
-  // About heading is only a section title. Both rows are created on first save
-  // (the settings form upserts), so no migration is needed. Left empty, the
-  // homepage falls back to about_headline + the first paragraph of about_body.
-  { id: 'home_headline', label: 'Home: headline (the homepage h1)', hint: 'Say what the studio is. Falls back to the About headline if blank.', type: 'input' },
-  { id: 'home_intro', label: 'Home: synopsis', hint: 'Two or three lines above the work. Plain text. Falls back to the first paragraph of the About body.', type: 'textarea' },
-  { id: 'about_headline', label: 'About: headline', type: 'input' },
-  { id: 'about_body', label: 'About: body (HTML)', type: 'textarea' },
-  { id: 'contact_body', label: 'Contact: intro (HTML)', type: 'textarea' },
+const SETTINGS_GROUPS = [
+  {
+    title: 'Brand & Availability',
+    fields: [
+      { id: 'brand_tagline', label: 'Tagline (shown under the logo/name)', type: 'input' },
+      { id: 'booking_status', label: 'Availability indicator (shown beside Nairobi clock & on Contact)', hint: 'e.g. Booking for Jan 2027', type: 'input' },
+      { id: 'contact_email', label: 'Contact email', hint: 'Used for direct email links and one-click copy.', type: 'input' },
+      { id: 'social_instagram_url', label: 'Instagram URL', type: 'input' },
+      { id: 'social_behance_url', label: 'Behance URL', type: 'input' },
+      { id: 'social_linkedin_url', label: 'LinkedIn URL', type: 'input' },
+    ],
+  },
+  {
+    title: 'Home Positioning',
+    fields: [
+      { id: 'home_headline', label: 'Home: positioning headline (<h1>)', hint: 'e.g. Brand identity and visual systems built to make companies unmistakable.', type: 'input' },
+      { id: 'home_intro', label: 'Home: supporting statement', hint: 'One clear sentence explaining who we partner with and how we solve business ambiguity.', type: 'textarea' },
+    ],
+  },
+  {
+    title: 'Proof Metrics (Leave blank until ready)',
+    fields: [
+      { id: 'stat_1_value', label: 'Metric 1 — Number / Headline', hint: 'e.g. 30+', type: 'input' },
+      { id: 'stat_1_label', label: 'Metric 1 — Descriptor', hint: 'e.g. Brand & campaign systems delivered', type: 'input' },
+      { id: 'stat_2_value', label: 'Metric 2 — Number / Headline', hint: 'e.g. 100%', type: 'input' },
+      { id: 'stat_2_label', label: 'Metric 2 — Descriptor', hint: 'e.g. On-schedule handover rate', type: 'input' },
+      { id: 'stat_3_value', label: 'Metric 3 — Number / Headline', hint: 'e.g. East Africa & Global', type: 'input' },
+      { id: 'stat_3_label', label: 'Metric 3 — Descriptor', hint: 'e.g. Nairobi-led, remote-ready delivery', type: 'input' },
+    ],
+  },
+  {
+    title: 'Strategy, Capabilities & Process',
+    fields: [
+      { id: 'pillar_strategy_title', label: 'Capability 1 — Title', hint: 'Default: Brand Strategy & Positioning', type: 'input' },
+      { id: 'pillar_strategy_body', label: 'Capability 1 — Deliverables & value', hint: 'Explain how we turn incomplete ideas into clear brand architecture, messaging, and positioning.', type: 'textarea' },
+      { id: 'pillar_systems_title', label: 'Capability 2 — Title', hint: 'Default: Visual Systems Design', type: 'input' },
+      { id: 'pillar_systems_body', label: 'Capability 2 — Deliverables & value', hint: 'Identity systems, typography, guidelines, motion, and multi-channel rollout kits.', type: 'textarea' },
+      { id: 'process_steps', label: '4-Step Delivery Process (one step per line: Title | Description)', hint: 'Leave blank to use default assistive 4-step process.', type: 'textarea' },
+    ],
+  },
+  {
+    title: 'Client Testimonials (Hidden if blank)',
+    fields: [
+      { id: 'testimonial_1_quote', label: 'Testimonial 1 — Quote', type: 'textarea' },
+      { id: 'testimonial_1_author', label: 'Testimonial 1 — Name, Role & Organization', hint: 'e.g. Sarah Mwangi, Head of Marketing at...', type: 'input' },
+      { id: 'testimonial_2_quote', label: 'Testimonial 2 — Quote', type: 'textarea' },
+      { id: 'testimonial_2_author', label: 'Testimonial 2 — Name, Role & Organization', type: 'input' },
+    ],
+  },
+  {
+    title: 'Studio (About) & Contact Copy',
+    fields: [
+      { id: 'about_headline', label: 'Studio: headline', type: 'input' },
+      { id: 'about_body', label: 'Studio: narrative (HTML)', type: 'textarea' },
+      { id: 'contact_body', label: 'Contact: intro copy (HTML)', type: 'textarea' },
+    ],
+  },
 ];
 
-// Logo uploads immediately (like gallery images) and stores its URL in
-// site_content.logo_url. Separate from the text-field "Save settings" button.
+const ALL_SETTINGS_FIELDS = SETTINGS_GROUPS.flatMap((g) => g.fields);
+
 function logoUploader(currentUrl, onChange) {
   const preview = el('div', { class: 'admin-logo-preview' });
   if (currentUrl) preview.append(el('img', { src: currentUrl, alt: 'Current logo', class: 'admin-cover-preview' }));
@@ -2348,7 +2288,7 @@ function logoUploader(currentUrl, onChange) {
 
 async function renderSettingsTab(panel) {
   showLoading(panel);
-  const ids = [...SETTINGS_FIELDS.map((f) => f.id), 'logo_url'];
+  const ids = [...ALL_SETTINGS_FIELDS.map((f) => f.id), 'logo_url'];
   const { data, error } = await supabase.from('site_content').select('id, content').in('id', ids);
   if (error) {
     panel.replaceChildren(el('p', { class: 'admin-error', 'aria-live': 'polite' }, `Failed to load settings: ${error.message}`));
@@ -2357,24 +2297,31 @@ async function renderSettingsTab(panel) {
   const values = Object.fromEntries((data || []).map((r) => [r.id, r.content]));
 
   const inputs = {};
-  const fieldEls = SETTINGS_FIELDS.map((f) => {
-    const control =
-      f.type === 'textarea'
-        ? el('textarea', { class: 'admin-textarea' }, values[f.id] || '')
-        : el('input', { class: 'admin-input', value: values[f.id] || '' });
-    inputs[f.id] = control;
-    return field(f.label, control, f.hint);
-  });
+  const groupEls = SETTINGS_GROUPS.map((group) =>
+    el(
+      'div',
+      { class: 'admin-narrative-group' },
+      el('p', { class: 'admin-client-group__label' }, group.title),
+      ...group.fields.map((f) => {
+        const control =
+          f.type === 'textarea'
+            ? el('textarea', { class: 'admin-textarea' }, values[f.id] || '')
+            : el('input', { class: 'admin-input', value: values[f.id] || '' });
+        inputs[f.id] = control;
+        return field(f.label, control, f.hint);
+      })
+    )
+  );
 
   const errorEl = el('p', { class: 'admin-error', 'aria-live': 'polite' });
   const saveBtn = el('button', { class: 'admin-btn admin-btn--primary', type: 'submit' }, 'Save settings');
-  const form = el('form', { class: 'admin-form' }, ...fieldEls, errorEl, el('div', { class: 'admin-form__actions' }, saveBtn));
+  const form = el('form', { class: 'admin-form' }, ...groupEls, errorEl, el('div', { class: 'admin-form__actions' }, saveBtn));
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     errorEl.textContent = '';
     try {
-      const rows = SETTINGS_FIELDS.map((f) => ({ id: f.id, content: inputs[f.id].value }));
+      const rows = ALL_SETTINGS_FIELDS.map((f) => ({ id: f.id, content: inputs[f.id].value }));
       await withSaveState(supabase.from('site_content').upsert(rows, { onConflict: 'id' }).throwOnError());
     } catch (err) {
       errorEl.textContent = err.message;
@@ -2388,12 +2335,6 @@ async function renderSettingsTab(panel) {
 }
 
 // --- Boot ------------------------------------------------------------------------
-// The app is mounted ONCE per sign-in, not once per auth event. supabase-js
-// re-emits SIGNED_IN whenever a background tab regains focus and its token is
-// refreshed, so calling renderApp() straight from the listener tore the panel
-// down and rebuilt it from scratch every time Jesse came back from another
-// browser tab — losing the open project, the active tab and the scroll
-// position. mountApp() is idempotent, so a refresh is now invisible.
 let appMounted = false;
 
 function mountApp() {
@@ -2408,13 +2349,6 @@ function mountLogin(errorMessage) {
 }
 
 supabase.auth.onAuthStateChange(async (event, session) => {
-  // Only an explicit SIGNED_OUT tears the panel down. Returning to a tab that
-  // has been backgrounded for a while fires a refresh, and a refresh can
-  // briefly report no session before it settles — treating that as a sign-out
-  // threw the whole app away and rebuilt it, which is the "it logged me out of
-  // the project" symptom coming back by another route. So when an event
-  // arrives without a session and isn't SIGNED_OUT, ask what the session
-  // actually is before doing anything destructive.
   if (event === 'SIGNED_OUT') {
     mountLogin();
     return;
