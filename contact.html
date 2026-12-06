@@ -4,10 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script src="/js/theme-init.js"></script>
-    <title>Contact · Control Tee</title>
+    <title>Start a Project · Control Tee Studios</title>
     <meta
       name="description"
-      content="Start a project with Control Tee, a design studio in Nairobi. Brand identity, event branding, motion and video."
+      content="Start a brand strategy, visual identity, or campaign project with Control Tee Studios in Nairobi."
     />
     <link
       rel="preload"
@@ -21,7 +21,6 @@
     <link rel="stylesheet" href="/css/tokens.css" />
     <link rel="stylesheet" href="/css/reset.css" />
     <link rel="stylesheet" href="/css/shell.css" />
-    <link rel="stylesheet" href="/css/about.css" />
     <link rel="stylesheet" href="/css/contact.css" />
     <script type="module" src="/js/shell.js"></script>
     <script type="module" src="/js/contact.js"></script>
@@ -30,7 +29,7 @@
     <a class="skip-link" href="#pane">Skip to content</a>
 
     <header class="topbar">
-      <a class="topbar__brand" href="/">Control Tee</a>
+      <a class="topbar__brand" href="/">Control Tee Studios</a>
       <button
         class="topbar__toggle"
         id="rail-toggle"
@@ -57,17 +56,23 @@
     <div class="shell">
       <aside class="rail" id="rail">
         <div class="rail__head">
-          <a class="rail__brand" href="/">Control Tee</a>
+          <a class="rail__brand" href="/">Control Tee Studios</a>
           <p class="rail__tagline" id="brand-tagline" hidden></p>
         </div>
+
+        <nav class="rail__primary" aria-label="Primary">
+          <a class="rail__primary-link" href="/">Selected work</a>
+          <a class="rail__primary-link" href="/about">Studio</a>
+          <a class="rail__primary-link rail__primary-link--cta is-active" href="/contact" aria-current="page">
+            Start a project <span aria-hidden="true">↗</span>
+          </a>
+        </nav>
 
         <nav class="rail__nav" id="rail-nav" aria-label="Projects">
           <!-- rendered by shell.js -->
         </nav>
 
         <footer class="rail__foot">
-          <a href="/about">About</a>
-          <a href="/contact" id="contact-link" aria-current="page">Contact</a>
           <ul class="rail__social">
             <li>
               <a
@@ -104,7 +109,10 @@
             <span class="theme-toggle__icon" aria-hidden="true">◑</span>
             <span class="theme-toggle__label">Light mode</span>
           </button>
-          <time class="rail__clock" id="rail-clock" aria-label="Current time in Nairobi"></time>
+          <div class="rail__meta-stack">
+            <time class="rail__clock" id="rail-clock" aria-label="Current time in Nairobi"></time>
+            <p class="rail__status" id="rail-status">Booking for new projects</p>
+          </div>
           <ul class="rail__legal">
             <li><a href="/privacy">Privacy</a></li>
             <li><a href="/terms">Terms</a></li>
@@ -114,12 +122,25 @@
       </aside>
 
       <main class="pane" id="pane" tabindex="-1">
-        <h1 class="pane__title">Start a project</h1>
-        <p class="about__body" id="contact-intro">
-          Tell us what you have in mind: a campaign, an identity, or a story
-          that needs to move, and we’ll get back to you.
-        </p>
-        <a class="contact__email" id="contact-email" hidden></a>
+        <div class="pane-container">
+          <header class="contact-head">
+            <p class="contact-head__eyebrow">Start a project</p>
+            <h1 class="contact-head__title">Tell us what you are building.</h1>
+            <p class="contact-head__intro" id="contact-intro">
+              You do not need a complete brief to reach out. Share where your organization is right now—we reply within 24 hours with a structured plan.
+            </p>
+          </header>
+
+          <div class="contact-layout">
+            <section class="contact-form-wrap" id="contact-form-wrap" aria-label="Project inquiry form">
+              <!-- rendered by contact.js -->
+            </section>
+
+            <aside class="contact-side" id="contact-side" aria-label="Direct studio contact">
+              <!-- rendered by contact.js -->
+            </aside>
+          </div>
+        </div>
       </main>
     </div>
   </body>

@@ -1,17 +1,17 @@
-﻿// project.js — one template, three renderers (gallery | deck | reel),
-// with top breadcrumb wayfinding and bottom Next Project navigation.
+﻿// project.js — structured 4-part case study narrative (Challenge, Idea, System,
+// Outcome), three media renderers (gallery | deck | reel), conversion prompt,
+// and sequential Next Project wayfinding.
 
-import { qs, qsa, el, revealOnScroll, routeSlugs, slugify, projectHref } from './util.js';
-const clientHref = (slug) => `/clients/${encodeURIComponent(slug)}`;
+import { qs, qsa, el, revealOnScroll, routeSlugs, slugify, projectHref, clientHref } from './util.js';
 import { supabase } from './supabase.js';
 import { backToWorkLink, restoreWorkPosition } from './work-navigation.js';
 import { pictureFor } from './image.js';
 import { openLightbox } from './lightbox.js';
 
-const pane = qs('#pane');
+const container = qs('#project-container') || qs('#pane');
 
 function projectSkeleton() {
-  pane.replaceChildren(
+  container.replaceChildren(
     el(
       'div',
       { class: 'project', 'aria-busy': 'true' },
@@ -24,7 +24,7 @@ function projectSkeleton() {
       ),
       el(
         'div',
-        { class: 'project__media' },
+        { class: 'project__media-col' },
         el('div', { class: 'skeleton skeleton--banner', 'aria-hidden': 'true' })
       )
     )
@@ -32,7 +32,7 @@ function projectSkeleton() {
 }
 
 function notFound(heading, message) {
-  pane.replaceChildren(
+  container.replaceChildren(
     el(
       'div',
       { class: 'project__empty' },
@@ -49,7 +49,11 @@ function renderBreadcrumbs(project) {
   if (project.categories?.name && project.categories?.slug) {
     parts.push(el('span', { 'aria-hidden': 'true' }, '/'));
     parts.push(
-      el('a', { href: `/?cat=${encodeURIComponent(project.categories.slug)}#work-heading` }, project.categories.name)
+      el(
+        'a',
+        { href: `/?cat=${encodeURIComponent(project.categories.slug)}#work-heading` },
+        project.categories.name
+      )
     );
   }
 
@@ -62,16 +66,72 @@ function renderBreadcrumbs(project) {
   return el('nav', { class: 'project__crumb', 'aria-label': 'Breadcrumb' }, ...parts);
 }
 
+function renderNarrative(raw) {
+  const text = (raw || '').trim();
+  if (!text) return null;
+
+  const headingRe = /^##\s+(Challenge|Idea|Strategic Idea|System|Visual System|Outcome)\s*$/gim;
+  const matches = [...text.matchAll(headingRe)];
+
+  if (!matches.length) {
+    return el(
+      'div',
+      { class: 'project__description' },
+      ...text.split(/\n{2,}/).map((para) => el('p', {}, para))
+    );
+  }
+
+  const labelMap = {
+    challenge: '01 · Challenge',
+    idea: '02 · Strategic Idea',
+    'strategic idea': '02 · Strategic Idea',
+    system: '03 · Visual System',
+    'visual system': '03 · Visual System',
+    outcome: '04 · Outcome',
+  };
+
+  const blocks = [];
+  for (let i = 0; i < matches.length; i++) {
+    const rawKey = matches[i][1].toLowerCase();
+    const start = matches[i].index + matches[i][0].length;
+    const end = i + 1 < matches.length ? matches[i + 1].index : text.length;
+    const body = text.slice(start, end).trim();
+    if (!body) continue;
+
+    blocks.push(
+      el(
+        'section',
+        { class: 'narrative-block' },
+        el('span', { class: 'narrative-block__label' }, labelMap[rawKey] || matches[i][1]),
+        el(
+          'div',
+          { class: 'narrative-block__body' },
+          ...body.split(/\n{2,}/).map((para) => el('p', {}, para))
+        )
+      )
+    );
+  }
+
+  return blocks.length ? el('div', { class: 'project__narrative' }, ...blocks) : null;
+}
+
+function inquiryHrefForProject(project) {
+  const params = new URLSearchParams();
+  if (project.title) params.set('ref', project.title);
+  if (project.categories?.name) params.set('service', project.categories.name);
+  const qsStr = params.toString();
+  return qsStr ? `/contact?${qsStr}` : '/contact';
+}
+
 function renderMeta(project) {
-  const facts = [];
-  facts.push(
-    el('div', {}, el('dt', {}, 'Client'), el('dd', {}, project.clients?.name || 'Independent'))
-  );
+  const facts = [
+    el('div', {}, el('dt', {}, 'Client'), el('dd', {}, project.clients?.name || 'Independent')),
+  ];
   if (project.date_made) {
-    facts.push(el('div', {}, el('dt', {}, 'Date'), el('dd', {}, project.date_made)));
+    facts.push(el('div', {}, el('dt', {}, 'Year'), el('dd', {}, project.date_made)));
   }
   if (project.categories?.name) {
-    facts.push(el('div', {}, el('dt', {}, 'Category'), el('dd', {}, project.categories.name)));
+    facts.push(el('div', {}, el('dt', {}, 'Discipline'), el('dd', {}, project.categories.name)));
   }
 
   return el(
@@ -88,13 +148,13 @@ function renderMeta(project) {
           ...project.services.map((s) => el('li', {}, s))
         )
       : null,
-    project.description
-      ? el(
-          'div',
-          { class: 'project__description' },
-          ...project.description.split(/\n{2,}/).map((para) => el('p', {}, para))
-        )
-      : null
+    renderNarrative(project.description),
+    el(
+      'a',
+      { class: 'project__meta-cta', href: inquiryHrefForProject(project) },
+      'Start a similar project ',
+      el('span', { 'aria-hidden': 'true' }, '↗')
+    )
   );
 }
 
@@ -127,7 +187,7 @@ function videoFigure(m, { eager = false } = {}) {
 
 // --- Mode: gallery -----------------------------------------------------------
 function renderGallery(media, title) {
-  const container = el('div', { class: 'gallery' });
+  const wrap = el('div', { class: 'gallery' });
   const images = media.filter((m) => m.kind !== 'video');
   const lightboxItems = images.map((m, i) => ({
     src: m.media_url,
@@ -138,7 +198,7 @@ function renderGallery(media, title) {
   let imageIndex = 0;
   media.forEach((m, i) => {
     if (m.kind === 'video') {
-      container.append(videoFigure(m, { eager: i < 2 }));
+      wrap.append(videoFigure(m, { eager: i < 2 }));
       return;
     }
     const position = imageIndex++;
@@ -149,42 +209,38 @@ function renderGallery(media, title) {
     });
     const button = el('button', { class: 'gallery__item reveal', type: 'button' }, picture);
     button.addEventListener('click', () => openLightbox(lightboxItems, position, button));
-    container.append(button);
+    wrap.append(button);
   });
 
-  return container;
+  return wrap;
 }
 
 // --- Mode: deck --------------------------------------------------------------
 function renderDeck(media, title) {
-  const container = el('div', { class: 'deck' });
+  const wrap = el('div', { class: 'deck' });
   media.forEach((m, i) => {
     if (m.kind === 'video') {
       const figure = videoFigure(m, { eager: i < 2 });
       figure.classList.add('deck__item');
-      container.append(figure);
+      wrap.append(figure);
       return;
     }
-    const media_el = pictureFor(m.media_url, m.width, m.height, {
+    const mediaEl = pictureFor(m.media_url, m.width, m.height, {
       alt: m.alt || `${title}, slide ${i + 1} of ${media.length}`,
       sizes: '(max-width: 1100px) 100vw, 70vw',
       loading: i < 2 ? 'eager' : 'lazy',
     });
-    const figure = el('figure', { class: 'deck__item reveal' }, media_el);
-    container.append(figure);
+    const figure = el('figure', { class: 'deck__item reveal' }, mediaEl);
+    wrap.append(figure);
   });
-  return container;
+  return wrap;
 }
 
 // --- Mode: reel --------------------------------------------------------------
 function renderReel(media, project) {
   const videoRow = media.find((m) => m.kind === 'video');
   if (!videoRow) {
-    return el(
-      'div',
-      { class: 'reel' },
-      el('p', { class: 'pane__msg' }, 'Video coming soon.')
-    );
+    return el('div', { class: 'reel' }, el('p', { class: 'pane__msg' }, 'Video coming soon.'));
   }
   const video = el('video', {
     src: videoRow.media_url,
@@ -204,7 +260,30 @@ function renderReel(media, project) {
   return figure;
 }
 
-// --- Next Project Wayfinding -------------------------------------------------
+// --- Conversion Band & Next Project Wayfinding -------------------------------
+function renderProjectCtaBand(project) {
+  return el(
+    'aside',
+    { class: 'project-cta-band reveal' },
+    el(
+      'div',
+      {},
+      el('h2', { class: 'project-cta-band__title' }, 'Building a brand or campaign like this?'),
+      el(
+        'p',
+        { class: 'project-cta-band__body' },
+        'Bring us a rough idea or an active brief—we will help structure the strategy, build the visual system, and deliver on schedule.'
+      )
+    ),
+    el(
+      'a',
+      { class: 'project-cta-band__btn', href: inquiryHrefForProject(project) },
+      'Start a project ',
+      el('span', { 'aria-hidden': 'true' }, '↗')
+    )
+  );
+}
+
 async function renderNextProject(currentProject) {
   const [cats, projs] = await Promise.all([
     supabase.from('categories').select('id, name, sort_order'),
@@ -231,8 +310,8 @@ async function renderNextProject(currentProject) {
   const next = ordered[(idx + 1) % ordered.length];
 
   const label = next.categories?.name
-    ? `Next project · ${next.categories.name}`
-    : 'Next project';
+    ? `Next case study · ${next.categories.name}`
+    : 'Next case study';
 
   return el(
     'a',
@@ -266,7 +345,7 @@ async function loadProject() {
     return;
   }
 
-  document.title = `${project.title} · Control Tee`;
+  document.title = `${project.title} · Control Tee Studios`;
 
   const [{ data: media, error: mediaError }, nextCard] = await Promise.all([
     supabase
@@ -284,12 +363,17 @@ async function loadProject() {
   if (project.layout === 'deck') mediaEl = renderDeck(mediaList, project.title);
   else if (project.layout === 'reel') mediaEl = renderReel(mediaList, project);
   else mediaEl = renderGallery(mediaList, project.title);
-  mediaEl.classList.add('project__media');
 
-  const rightCol = el('div', { class: 'project__media' }, mediaEl, nextCard);
+  const rightCol = el(
+    'div',
+    { class: 'project__media-col' },
+    mediaEl,
+    renderProjectCtaBand(project),
+    nextCard
+  );
 
-  pane.replaceChildren(el('div', { class: 'project' }, renderMeta(project), rightCol));
-  revealOnScroll(qsa('.reveal', pane));
+  container.replaceChildren(el('div', { class: 'project' }, renderMeta(project), rightCol));
+  revealOnScroll(qsa('.reveal', container));
   restoreWorkPosition();
 }
 

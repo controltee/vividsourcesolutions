@@ -4,8 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script src="/js/theme-init.js"></script>
-    <title>Project · Control Tee</title>
-    <meta name="description" content="A case study from Control Tee, a Nairobi design studio." />
+    <title>Case Study · Control Tee Studios</title>
+    <meta name="description" content="A brand strategy and visual systems case study by Control Tee Studios in Nairobi." />
     <link
       rel="preload"
       href="/fonts/CabinetGrotesk-Extrabold.woff2"
@@ -27,26 +27,29 @@
     <a class="skip-link" href="#pane">Skip to content</a>
 
     <header class="topbar">
-      <a class="topbar__brand" href="/">Control Tee</a>
-      <button
-        class="topbar__toggle"
-        id="rail-toggle"
-        type="button"
-        aria-expanded="false"
-        aria-controls="rail"
-        aria-label="Open menu"
-      >
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          aria-hidden="true"
+      <a class="topbar__brand" href="/">Control Tee Studios</a>
+      <div class="topbar__actions">
+        <a class="topbar__cta" href="/contact">Start a project</a>
+        <button
+          class="topbar__toggle"
+          id="rail-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="rail"
+          aria-label="Open menu"
         >
-          <path d="M3 6h18M3 12h18M3 18h18" />
-        </svg>
-      </button>
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+        </button>
+      </div>
     </header>
 
     <div class="scrim" id="scrim"></div>
@@ -54,17 +57,23 @@
     <div class="shell">
       <aside class="rail" id="rail">
         <div class="rail__head">
-          <a class="rail__brand" href="/">Control Tee</a>
+          <a class="rail__brand" href="/">Control Tee Studios</a>
           <p class="rail__tagline" id="brand-tagline" hidden></p>
         </div>
+
+        <nav class="rail__primary" aria-label="Primary">
+          <a class="rail__primary-link" href="/">Selected work</a>
+          <a class="rail__primary-link" href="/about">Studio</a>
+          <a class="rail__primary-link rail__primary-link--cta" href="/contact">
+            Start a project <span aria-hidden="true">↗</span>
+          </a>
+        </nav>
 
         <nav class="rail__nav" id="rail-nav" aria-label="Projects">
           <!-- rendered by shell.js -->
         </nav>
 
         <footer class="rail__foot">
-          <a href="/about">About</a>
-          <a href="/contact" id="contact-link">Contact</a>
           <ul class="rail__social">
             <li>
               <a
@@ -101,7 +110,10 @@
             <span class="theme-toggle__icon" aria-hidden="true">◑</span>
             <span class="theme-toggle__label">Light mode</span>
           </button>
-          <time class="rail__clock" id="rail-clock" aria-label="Current time in Nairobi"></time>
+          <div class="rail__meta-stack">
+            <time class="rail__clock" id="rail-clock" aria-label="Current time in Nairobi"></time>
+            <p class="rail__status" id="rail-status">Booking for new projects</p>
+          </div>
           <ul class="rail__legal">
             <li><a href="/privacy">Privacy</a></li>
             <li><a href="/terms">Terms</a></li>
@@ -111,7 +123,12 @@
       </aside>
 
       <main class="pane" id="pane" tabindex="-1">
-        <p class="pane__msg" aria-busy="true">Loading project…</p>
+        <div class="pane-cta-bar">
+          <a class="pane-cta" href="/contact">Start a project <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="pane-container" id="project-container">
+          <p class="pane__msg" aria-busy="true">Loading project…</p>
+        </div>
       </main>
     </div>
   </body>
