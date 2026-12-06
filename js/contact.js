@@ -22,10 +22,10 @@ const STAGE_OPTIONS = [
 ];
 
 const BUDGET_OPTIONS = [
-  'Under $2,500',
-  '$2,500 – $5,000',
-  '$5,000 – $10,000',
-  '$10,000+',
+  'KES 20,000 – 50,000',
+  'KES 50,000 – 150,000',
+  'KES 150,000 – 350,000',
+  'KES 350,000+',
   'Not sure yet — advise us',
 ];
 
