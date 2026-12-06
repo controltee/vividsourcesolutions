@@ -34,21 +34,21 @@
   /* Core palette */
   --ink:          #000000;
   --paper:        #f7d54f;  /* signature yellow */
-  --moss:         #0e4c0b;  /* green, borders and accents */
+  --moss:         #0e4c0b;  /* deep green, borders and high-contrast ink on paper */
 
-  /* Derived neutrals & adaptive surfaces */
+  /* Derived neutrals & adaptive surfaces (WCAG AA compliant) */
   --ink-80:       #1a1a1a;
   --ink-60:       #2e2e2e;
   --surface:      #121212;
   --chalk:        #ffffff;
-  --chalk-60:     rgba(255, 255, 255, 0.62);
-  --chalk-40:     rgba(255, 255, 255, 0.4);
+  --chalk-60:     rgba(255, 255, 255, 0.74);
+  --chalk-40:     rgba(255, 255, 255, 0.58);
 
   /* Adaptive borders, shadows & overlays */
-  --border-subtle: rgba(255, 255, 255, 0.09);
-  --border-rail:   rgba(14, 76, 11, 0.65);
+  --border-subtle: rgba(255, 255, 255, 0.11);
+  --border-rail:   rgba(14, 76, 11, 0.72);
   --shadow-card:   0 14px 32px -12px rgba(0, 0, 0, 0.55);
-  --pill-bg:       rgba(10, 10, 10, 0.78);
+  --pill-bg:       rgba(10, 10, 10, 0.84);
   --scrollbar-thumb: var(--paper);
 
   /* Accent used as TEXT or an OUTLINE */
@@ -64,24 +64,25 @@
   --font-body:    "DM Sans", system-ui, sans-serif;
 
   /* Scale — fluid, clamp-based */
-  --step--1: clamp(0.69rem, 0.67rem + 0.07vw, 0.72rem);
-  --step-0:  clamp(0.78rem, 0.75rem + 0.12vw, 0.83rem);
-  --step-1:  clamp(0.79rem, 0.73rem + 0.28vw, 0.94rem);
-  --step-2:  clamp(0.92rem, 0.80rem + 0.56vw, 1.26rem);
-  --step-3:  clamp(1.14rem, 0.96rem + 1.00vw, 1.88rem);
+  --step--1: clamp(0.72rem, 0.70rem + 0.08vw, 0.76rem);
+  --step-0:  clamp(0.82rem, 0.79rem + 0.12vw, 0.88rem);
+  --step-1:  clamp(0.92rem, 0.84rem + 0.30vw, 1.08rem);
+  --step-2:  clamp(1.12rem, 0.96rem + 0.65vw, 1.52rem);
+  --step-3:  clamp(1.45rem, 1.15rem + 1.25vw, 2.35rem);
 
   /* Space */
-  --space-3xs: 0.16rem;
-  --space-2xs: 0.3rem;
-  --space-xs:  0.4rem;
-  --space-s:   0.56rem;
-  --space-m:   0.8rem;
-  --space-l:   1.4rem;
-  --space-xl:  2.2rem;
+  --space-3xs: 0.2rem;
+  --space-2xs: 0.35rem;
+  --space-xs:  0.5rem;
+  --space-s:   0.75rem;
+  --space-m:   1.1rem;
+  --space-l:   1.75rem;
+  --space-xl:  2.75rem;
 
   /* Layout */
-  --rail-width: 164px;
+  --rail-width: 224px;
   --rail-breakpoint: 900px;
+  --container-max: 1320px;
 
   /* Motion */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -128,13 +129,13 @@
     --ink-60:          #dfdace; /* hairlines & dividers */
     --surface:         #ffffff; /* crisp elevated card/media surface */
     --chalk:           #161614; /* rich charcoal primary text */
-    --chalk-60:        rgba(22, 22, 20, 0.65);
-    --chalk-40:        rgba(22, 22, 20, 0.44);
-    --border-subtle:   rgba(22, 22, 20, 0.12);
-    --border-rail:     rgba(14, 76, 11, 0.24);
+    --chalk-60:        rgba(22, 22, 20, 0.74);
+    --chalk-40:        rgba(22, 22, 20, 0.60);
+    --border-subtle:   rgba(22, 22, 20, 0.14);
+    --border-rail:     rgba(14, 76, 11, 0.28);
     --shadow-card:     0 12px 28px -10px rgba(22, 22, 20, 0.12);
-    --pill-bg:         rgba(247, 245, 238, 0.88);
-    --scrollbar-thumb: rgba(14, 76, 11, 0.35);
+    --pill-bg:         rgba(247, 245, 238, 0.92);
+    --scrollbar-thumb: rgba(14, 76, 11, 0.4);
     --accent-ink:      var(--moss);
     color-scheme: light;
   }
@@ -147,12 +148,12 @@
   --ink-60:          #dfdace;
   --surface:         #ffffff;
   --chalk:           #161614;
-  --chalk-60:        rgba(22, 22, 20, 0.65);
-  --chalk-40:        rgba(22, 22, 20, 0.44);
-  --border-subtle:   rgba(22, 22, 20, 0.12);
-  --border-rail:     rgba(14, 76, 11, 0.24);
+  --chalk-60:        rgba(22, 22, 20, 0.74);
+  --chalk-40:        rgba(22, 22, 20, 0.60);
+  --border-subtle:   rgba(22, 22, 20, 0.14);
+  --border-rail:     rgba(14, 76, 11, 0.28);
   --shadow-card:     0 12px 28px -10px rgba(22, 22, 20, 0.12);
-  --pill-bg:         rgba(247, 245, 238, 0.88);
-  --scrollbar-thumb: rgba(14, 76, 11, 0.35);
+  --pill-bg:         rgba(247, 245, 238, 0.92);
+  --scrollbar-thumb: rgba(14, 76, 11, 0.4);
   --accent-ink:      var(--moss);
 }

@@ -1,5 +1,5 @@
-﻿// shell.js — renders the persistent rail nav from live data, auto-expands
-// the active branch, shows hover-revealed counts, and shares the site cache.
+﻿// shell.js — renders the persistent rail nav from live data, promotes primary
+// studio routes, renders availability status + persistent CTA, and shares cache.
 
 import { qs, qsa, el, slugify, projectHref, routeSlugs } from './util.js';
 import { supabase } from './supabase.js';
@@ -142,6 +142,82 @@ function nestRepeatClients(projects) {
   return items;
 }
 
+// --- Primary Nav & Persistent Conversion Chrome ----------------------------
+function normalizePath(pathname) {
+  const clean = (pathname || '/').replace(/\/+$/, '').replace(/\.html$/, '');
+  return clean === '' || clean === '/index' ? '/' : clean;
+}
+
+function initPrimaryChrome() {
+  const rail = qs('#rail');
+  const head = qs('.rail__head', rail);
+  const foot = qs('.rail__foot', rail);
+  const path = normalizePath(window.location.pathname);
+
+  if (rail && head) {
+    let primary = qs('.rail__primary', rail);
+    if (!primary) {
+      primary = el(
+        'nav',
+        { class: 'rail__primary', 'aria-label': 'Primary' },
+        el('a', { class: 'rail__primary-link', href: '/' }, 'Selected work'),
+        el('a', { class: 'rail__primary-link', href: '/about' }, 'Studio'),
+        el(
+          'a',
+          { class: 'rail__primary-link rail__primary-link--cta', href: '/contact' },
+          'Start a project',
+          el('span', { 'aria-hidden': 'true' }, '↗')
+        )
+      );
+      head.insertAdjacentElement('afterend', primary);
+    }
+
+    for (const link of qsa('.rail__primary-link', primary)) {
+      const target = normalizePath(new URL(link.href, window.location.origin).pathname);
+      if (target === path) {
+        link.classList.add('is-active');
+        link.setAttribute('aria-current', 'page');
+      }
+    }
+
+    // Remove legacy About / Contact links from the bottom footer if present
+    if (foot) {
+      for (const a of qsa(':scope > a[href="/about"], :scope > a[href="/contact"]', foot)) {
+        a.remove();
+      }
+    }
+  }
+
+  // Mobile topbar quick CTA
+  const topbar = qs('.topbar');
+  const toggle = qs('#rail-toggle', topbar);
+  if (topbar && toggle && !qs('.topbar__actions', topbar)) {
+    const actions = el('div', { class: 'topbar__actions' });
+    if (path !== '/contact') {
+      actions.append(el('a', { class: 'topbar__cta', href: '/contact' }, 'Start a project'));
+    }
+    toggle.replaceWith(actions);
+    actions.append(toggle);
+  }
+
+  // Persistent sticky top-right CTA in main pane (hidden on /contact)
+  const pane = qs('#pane');
+  if (pane && path !== '/contact' && !qs('.pane-cta-bar', pane)) {
+    pane.prepend(
+      el(
+        'div',
+        { class: 'pane-cta-bar' },
+        el(
+          'a',
+          { class: 'pane-cta', href: '/contact' },
+          'Start a project',
+          el('span', { 'aria-hidden': 'true' }, '↗')
+        )
+      )
+    );
+  }
+}
+
 // --- Nav render ------------------------------------------------------------
 function projectItem(project, activeSlug) {
   const active = project.slug === activeSlug;
@@ -207,7 +283,12 @@ function renderNav(groups, active) {
       'summary',
       { class: 'rail__group-label' },
       el('span', { class: 'rail__group-title' }, group.name),
-      el('span', { class: 'rail__group-count', 'aria-hidden': 'true' }, String(group.total))
+      el(
+        'span',
+        { class: 'rail__group-meta' },
+        el('span', { class: 'rail__group-count', 'aria-hidden': 'true' }, String(group.total)),
+        el('span', { class: 'rail__group-chevron', 'aria-hidden': 'true' }, '▾')
+      )
     );
     const list = el(
       'ul',
@@ -239,6 +320,29 @@ function renderNavMessage(text) {
   if (nav) nav.replaceChildren(el('p', { class: 'rail__msg' }, text));
 }
 
+function renderAvailability(text) {
+  const clock = qs('#rail-clock');
+  if (!clock) return;
+  const label = (text || '').trim();
+  if (label === '-') {
+    qs('#rail-status')?.remove();
+    return;
+  }
+  const value = label || 'Booking for new projects';
+  let status = qs('#rail-status');
+  if (!status) {
+    status = el('p', { class: 'rail__status', id: 'rail-status' });
+    let stack = clock.closest('.rail__meta-stack');
+    if (!stack) {
+      stack = el('div', { class: 'rail__meta-stack' });
+      clock.replaceWith(stack);
+      stack.append(clock);
+    }
+    stack.append(status);
+  }
+  status.textContent = value;
+}
+
 function applySiteSettings(settings) {
   const socialSettingKey = {
     instagram: 'social_instagram_url',
@@ -252,7 +356,7 @@ function applySiteSettings(settings) {
 
   if (settings.logo_url) {
     for (const brand of qsa('.rail__brand, .topbar__brand')) {
-      brand.replaceChildren(el('img', { class: 'brand-logo', src: settings.logo_url, alt: 'Control Tee' }));
+      brand.replaceChildren(el('img', { class: 'brand-logo', src: settings.logo_url, alt: 'Control Tee Studios' }));
     }
   }
 
@@ -261,6 +365,8 @@ function applySiteSettings(settings) {
     tagline.textContent = settings.brand_tagline;
     tagline.hidden = false;
   }
+
+  renderAvailability(settings.booking_status);
 }
 
 // --- Theme toggle (light / dark) --------------------------------------------
@@ -413,9 +519,11 @@ function initDrawer() {
 
 // --- Boot ------------------------------------------------------------------
 async function init() {
+  initPrimaryChrome();
   initDrawer();
   initThemeToggle();
   initClock();
+  renderAvailability();
   initCookieNotice();
   const active = routeSlugs();
 
