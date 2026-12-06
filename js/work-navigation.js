@@ -1,112 +1,56 @@
-// Preserve the current history entry rather than opening a fresh work page.
-import { el } from './util.js';
+// work-navigation.js — preserves scroll position when moving between the
+// selected work index and individual case studies or client archives.
 
-const PENDING_KEY = 'ct:navigation';
-const navigationType = performance.getEntriesByType('navigation')[0]?.type;
-let positionSaved = false;
+import { qs, el } from './util.js';
 
-function comparableUrl(value) {
-  const url = new URL(value);
-  // Referrers omit fragments; Vercel redirects older .html links to clean URLs.
-  url.hash = '';
-  url.pathname = url.pathname.replace(/\.html$/, '').replace(/^\/index$/, '/');
-  return url.href;
+const SCROLL_KEY = 'ct:work-scroll';
+const SCROLL_TTL = 15 * 60 * 1000;
+
+function isHomePath(pathname = window.location.pathname) {
+  const clean = pathname.replace(/\/+$/, '').replace(/\.html$/, '');
+  return clean === '' || clean === '/index';
 }
 
-// Only an ordinary same-tab link records a previous page. Direct visits and
-// links opened in new tabs must keep the safe homepage fallback.
-try {
-  const pending = JSON.parse(sessionStorage.getItem(PENDING_KEY));
-  sessionStorage.removeItem(PENDING_KEY);
-  if (
-    navigationType === 'navigate' &&
-    pending &&
-    comparableUrl(pending.to) === comparableUrl(location.href) &&
-    comparableUrl(pending.from) === comparableUrl(document.referrer) &&
-    Date.now() - pending.at < 30000
-  ) {
-    history.replaceState({ ...history.state, ctBack: pending.from }, '');
-  }
-} catch {
-  // Storage can be unavailable; normal links still work.
+export function backToWorkLink(label = '← Back to selected work') {
+  return el('a', { href: '/#work-heading' }, label);
 }
 
-function previousPage() {
+export function restoreWorkPosition() {
+  if (!isHomePath()) return;
+
   try {
-    const url = new URL(history.state?.ctBack);
-    return url.origin === location.origin && history.length > 1 ? url.href : null;
+    const raw = sessionStorage.getItem(SCROLL_KEY);
+    if (raw) {
+      sessionStorage.removeItem(SCROLL_KEY);
+      const saved = JSON.parse(raw);
+      if (saved && Date.now() - saved.t < SCROLL_TTL && Number.isFinite(saved.y)) {
+        requestAnimationFrame(() => window.scrollTo({ top: saved.y, behavior: 'instant' }));
+        return;
+      }
+    }
   } catch {
-    return null;
+    /* storage blocked */
   }
-}
 
-function savePosition() {
-  try {
-    history.replaceState({
-      ...history.state,
-      ctScroll: { x: scrollX, y: scrollY, rail: document.querySelector('.rail')?.scrollTop || 0 },
-    }, '');
-  } catch {
-    // Keep navigation available if the browser rejects history state updates.
+  if (window.location.hash === '#work-heading') {
+    const heading = qs('#work-heading');
+    if (heading) {
+      requestAnimationFrame(() => heading.scrollIntoView({ behavior: 'smooth' }));
+    }
   }
-}
-
-// Native restoration can run against loading skeletons, before the work grid
-// is tall enough. Renderers restore once their real content has arrived.
-history.scrollRestoration = 'manual';
-
-export async function restoreWorkPosition(fromCache = false) {
-  const position = history.state?.ctScroll;
-  if ((!fromCache && navigationType !== 'back_forward') || !position) return;
-  await document.fonts.ready;
-  requestAnimationFrame(() => {
-    window.scrollTo({ left: position.x, top: position.y, behavior: 'instant' });
-    const rail = document.querySelector('.rail');
-    if (rail) rail.scrollTop = position.rail;
-  });
-}
-
-export function backToWorkLink(attrs = {}) {
-  return el('a', { ...attrs, href: previousPage() || '/', 'data-back-to-work': true }, '← Back to work');
 }
 
 document.addEventListener('click', (event) => {
-  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (!isHomePath()) return;
   const link = event.target.closest('a[href]');
-  if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
-  const target = new URL(link.href);
-  if (target.origin !== location.origin) return;
-  if (target.pathname === location.pathname && target.search === location.search && target.hash) return;
+  if (!link) return;
 
-  savePosition();
-  positionSaved = true;
-  if (link.hasAttribute('data-back-to-work') && previousPage()) {
-    event.preventDefault();
-    history.back();
-    return;
-  }
+  const url = new URL(link.href, window.location.origin);
+  if (url.origin !== window.location.origin || url.pathname === window.location.pathname) return;
+
   try {
-    sessionStorage.setItem(PENDING_KEY, JSON.stringify({ from: location.href, to: target.href, at: Date.now() }));
+    sessionStorage.setItem(SCROLL_KEY, JSON.stringify({ y: window.scrollY, t: Date.now() }));
   } catch {
-    // The anchor's normal destination remains available.
-  }
-});
-
-// A view transition can shift the outgoing viewport before pagehide. Capture
-// before its snapshot, including browser Back/Forward, rather than saving that
-// shifted position and introducing drift on every return.
-window.addEventListener('pageswap', () => {
-  savePosition();
-  positionSaved = true;
-});
-window.addEventListener('pagehide', () => {
-  if (!positionSaved) savePosition();
-});
-window.addEventListener('pageshow', (event) => {
-  positionSaved = false;
-  // Cached documents already contain their content; rebuilt dynamic pages
-  // restore from their renderer instead.
-  if (event.persisted || !document.querySelector('script[src="/js/home.js"], script[src="/js/client.js"], script[src="/js/project.js"]')) {
-    restoreWorkPosition(event.persisted);
+    /* storage blocked */
   }
 });

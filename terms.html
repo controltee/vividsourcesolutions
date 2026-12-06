@@ -4,8 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script src="/js/theme-init.js"></script>
-    <title>Terms of Service · Control Tee</title>
-    <meta name="description" content="The terms that apply to using the Control Tee website and engaging the studio." />
+    <title>Terms of Use · Control Tee Studios</title>
+    <meta name="description" content="Terms governing use of the Control Tee Studios website and portfolio materials." />
     <link
       rel="preload"
       href="/fonts/CabinetGrotesk-Extrabold.woff2"
@@ -18,33 +18,36 @@
     <link rel="stylesheet" href="/css/tokens.css" />
     <link rel="stylesheet" href="/css/reset.css" />
     <link rel="stylesheet" href="/css/shell.css" />
-    <link rel="stylesheet" href="/css/legal.css" />
+    <link rel="stylesheet" href="/css/about.css" />
     <script type="module" src="/js/shell.js"></script>
   </head>
   <body>
     <a class="skip-link" href="#pane">Skip to content</a>
 
     <header class="topbar">
-      <a class="topbar__brand" href="/">Control Tee</a>
-      <button
-        class="topbar__toggle"
-        id="rail-toggle"
-        type="button"
-        aria-expanded="false"
-        aria-controls="rail"
-        aria-label="Open menu"
-      >
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          aria-hidden="true"
+      <a class="topbar__brand" href="/">Control Tee Studios</a>
+      <div class="topbar__actions">
+        <a class="topbar__cta" href="/contact">Start a project</a>
+        <button
+          class="topbar__toggle"
+          id="rail-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="rail"
+          aria-label="Open menu"
         >
-          <path d="M3 6h18M3 12h18M3 18h18" />
-        </svg>
-      </button>
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+        </button>
+      </div>
     </header>
 
     <div class="scrim" id="scrim"></div>
@@ -52,17 +55,23 @@
     <div class="shell">
       <aside class="rail" id="rail">
         <div class="rail__head">
-          <a class="rail__brand" href="/">Control Tee</a>
+          <a class="rail__brand" href="/">Control Tee Studios</a>
           <p class="rail__tagline" id="brand-tagline" hidden></p>
         </div>
+
+        <nav class="rail__primary" aria-label="Primary">
+          <a class="rail__primary-link" href="/">Selected work</a>
+          <a class="rail__primary-link" href="/about">Studio</a>
+          <a class="rail__primary-link rail__primary-link--cta" href="/contact">
+            Start a project <span aria-hidden="true">↗</span>
+          </a>
+        </nav>
 
         <nav class="rail__nav" id="rail-nav" aria-label="Projects">
           <!-- rendered by shell.js -->
         </nav>
 
         <footer class="rail__foot">
-          <a href="/about">About</a>
-          <a href="/contact" id="contact-link">Contact</a>
           <ul class="rail__social">
             <li>
               <a
@@ -99,50 +108,53 @@
             <span class="theme-toggle__icon" aria-hidden="true">◑</span>
             <span class="theme-toggle__label">Light mode</span>
           </button>
-          <time class="rail__clock" id="rail-clock" aria-label="Current time in Nairobi"></time>
+          <div class="rail__meta-stack">
+            <time class="rail__clock" id="rail-clock" aria-label="Current time in Nairobi"></time>
+            <p class="rail__status" id="rail-status">Booking for new projects</p>
+          </div>
           <ul class="rail__legal">
             <li><a href="/privacy">Privacy</a></li>
-            <li><a href="/terms">Terms</a></li>
+            <li><a href="/terms" aria-current="page">Terms</a></li>
             <li><a href="/cookies">Cookies</a></li>
           </ul>
         </footer>
       </aside>
 
       <main class="pane" id="pane" tabindex="-1">
-        <h1 class="pane__title">Terms of Service</h1>
-        <div class="legal">
-          <p class="legal__updated">Last updated 24 July 2026</p>
+        <div class="pane-cta-bar">
+          <a class="pane-cta" href="/contact">Start a project <span aria-hidden="true">↗</span></a>
+        </div>
 
-        <h2>About these terms</h2>
-        <p>These terms apply to your use of this website. Engaging Control Tee for design work is governed by a separate written agreement or proposal for that project. Where the two differ, the project agreement takes precedence.</p>
+        <div class="pane-container">
+          <article class="studio">
+            <section>
+              <p class="studio__eyebrow">Legal · Updated 2026</p>
+              <h1 class="studio__title">Terms of Use</h1>
+              <div class="studio__body">
+                <p>
+                  By accessing this website, you agree to use it for lawful informational and business inquiry purposes. These terms are governed by the laws of the Republic of Kenya.
+                </p>
+              </div>
+            </section>
 
-        <h2>Using this site</h2>
-        <p>You may browse this site and share links to it. Please do not attempt to disrupt the site, access areas you are not authorised to access, or use automated tools to scrape it at a scale that affects its operation.</p>
+            <section class="studio-section">
+              <h2 class="studio-section__heading">Intellectual property</h2>
+              <div class="studio__body">
+                <p>
+                  All case studies, visual identity systems, typography layouts, motion pieces, copy, and code presented on this site belong to Control Tee Studios or our respective clients. You may not reproduce, redistribute, or use any portfolio assets commercially without written permission.
+                </p>
+              </div>
+            </section>
 
-        <h2>Our work and intellectual property</h2>
-        <p>The design, code, text and images on this site are owned by Control Tee or by our clients, and are protected by copyright. Client work is shown here to demonstrate what the studio does. Client names, logos and marks remain the property of those clients.</p>
-        <p>You may not reproduce, redistribute or use any of this material commercially without written permission. See our <a href="/contact">contact page</a> to request permission or a takedown.</p>
-
-        <h2>Inquiries and bookings</h2>
-        <p>Sending an inquiry or booking a call does not create a contract between us. Work begins only once we have both agreed a written scope, timeline and fee.</p>
-
-        <h2>Ownership of commissioned work</h2>
-        <p>Who owns what we make for you is set out in the agreement for that project, not here. As a general rule, rights in final delivered artwork pass to the client on full payment, while the studio keeps ownership of working files, unused concepts and its own tools and templates. We also keep the right to show the finished work in our portfolio unless the agreement says otherwise.</p>
-
-        <h2>Accuracy and availability</h2>
-        <p>We try to keep this site accurate and available, but we do not guarantee that it will be uninterrupted or free of errors, and we may change or remove content at any time.</p>
-
-        <h2>Links to other sites</h2>
-        <p>Where we link to another website, we do so because it is useful, not because we control it. We are not responsible for the content or practices of sites we do not run.</p>
-
-        <h2>Liability</h2>
-        <p>To the extent permitted by Kenyan law, Control Tee is not liable for indirect or consequential loss arising from your use of this website. Nothing here excludes liability that cannot lawfully be excluded.</p>
-
-        <h2>Changes to these terms</h2>
-        <p>We may update these terms. The date at the top of this page shows when they last changed, and continuing to use the site after that means you accept the current version.</p>
-
-        <h2>Governing law</h2>
-        <p>These terms are governed by the laws of Kenya, and the courts of Kenya have jurisdiction over any dispute.</p>
+            <section class="studio-section">
+              <h2 class="studio-section__heading">Project engagements</h2>
+              <div class="studio__body">
+                <p>
+                  Submitting an inquiry through this website starts a discovery conversation and does not constitute a binding contract. Formal deliverables, timelines, fees, and intellectual property transfers are governed by a signed studio agreement.
+                </p>
+              </div>
+            </section>
+          </article>
         </div>
       </main>
     </div>

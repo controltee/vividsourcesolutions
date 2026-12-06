@@ -4,8 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script src="/js/theme-init.js"></script>
-    <title>Privacy Policy · Control Tee</title>
-    <meta name="description" content="How Control Tee collects, uses and protects personal information." />
+    <title>Privacy Policy · Control Tee Studios</title>
+    <meta name="description" content="How Control Tee Studios handles inquiry data and site storage." />
     <link
       rel="preload"
       href="/fonts/CabinetGrotesk-Extrabold.woff2"
@@ -18,33 +18,36 @@
     <link rel="stylesheet" href="/css/tokens.css" />
     <link rel="stylesheet" href="/css/reset.css" />
     <link rel="stylesheet" href="/css/shell.css" />
-    <link rel="stylesheet" href="/css/legal.css" />
+    <link rel="stylesheet" href="/css/about.css" />
     <script type="module" src="/js/shell.js"></script>
   </head>
   <body>
     <a class="skip-link" href="#pane">Skip to content</a>
 
     <header class="topbar">
-      <a class="topbar__brand" href="/">Control Tee</a>
-      <button
-        class="topbar__toggle"
-        id="rail-toggle"
-        type="button"
-        aria-expanded="false"
-        aria-controls="rail"
-        aria-label="Open menu"
-      >
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          aria-hidden="true"
+      <a class="topbar__brand" href="/">Control Tee Studios</a>
+      <div class="topbar__actions">
+        <a class="topbar__cta" href="/contact">Start a project</a>
+        <button
+          class="topbar__toggle"
+          id="rail-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="rail"
+          aria-label="Open menu"
         >
-          <path d="M3 6h18M3 12h18M3 18h18" />
-        </svg>
-      </button>
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+        </button>
+      </div>
     </header>
 
     <div class="scrim" id="scrim"></div>
@@ -52,17 +55,23 @@
     <div class="shell">
       <aside class="rail" id="rail">
         <div class="rail__head">
-          <a class="rail__brand" href="/">Control Tee</a>
+          <a class="rail__brand" href="/">Control Tee Studios</a>
           <p class="rail__tagline" id="brand-tagline" hidden></p>
         </div>
+
+        <nav class="rail__primary" aria-label="Primary">
+          <a class="rail__primary-link" href="/">Selected work</a>
+          <a class="rail__primary-link" href="/about">Studio</a>
+          <a class="rail__primary-link rail__primary-link--cta" href="/contact">
+            Start a project <span aria-hidden="true">↗</span>
+          </a>
+        </nav>
 
         <nav class="rail__nav" id="rail-nav" aria-label="Projects">
           <!-- rendered by shell.js -->
         </nav>
 
         <footer class="rail__foot">
-          <a href="/about">About</a>
-          <a href="/contact" id="contact-link">Contact</a>
           <ul class="rail__social">
             <li>
               <a
@@ -99,9 +108,12 @@
             <span class="theme-toggle__icon" aria-hidden="true">◑</span>
             <span class="theme-toggle__label">Light mode</span>
           </button>
-          <time class="rail__clock" id="rail-clock" aria-label="Current time in Nairobi"></time>
+          <div class="rail__meta-stack">
+            <time class="rail__clock" id="rail-clock" aria-label="Current time in Nairobi"></time>
+            <p class="rail__status" id="rail-status">Booking for new projects</p>
+          </div>
           <ul class="rail__legal">
-            <li><a href="/privacy">Privacy</a></li>
+            <li><a href="/privacy" aria-current="page">Privacy</a></li>
             <li><a href="/terms">Terms</a></li>
             <li><a href="/cookies">Cookies</a></li>
           </ul>
@@ -109,48 +121,43 @@
       </aside>
 
       <main class="pane" id="pane" tabindex="-1">
-        <h1 class="pane__title">Privacy Policy</h1>
-        <div class="legal">
-          <p class="legal__updated">Last updated 24 July 2026</p>
+        <div class="pane-cta-bar">
+          <a class="pane-cta" href="/contact">Start a project <span aria-hidden="true">↗</span></a>
+        </div>
 
-        <h2>Who we are</h2>
-        <p>Control Tee is a design studio based in Nairobi, Kenya. This policy explains what personal information we collect through this website, why we collect it, how long we hold it, and what you can do about it. It is written to be read, not to be survived.</p>
+        <div class="pane-container">
+          <article class="studio">
+            <section>
+              <p class="studio__eyebrow">Legal · Updated 2026</p>
+              <h1 class="studio__title">Privacy Policy</h1>
+              <div class="studio__body">
+                <p>
+                  Control Tee Studios operates from Nairobi, Kenya and respects your privacy under the Kenya Data Protection Act, 2019. We collect only the information needed to respond to project inquiries and deliver our work.
+                </p>
+              </div>
+            </section>
 
-        <h2>What we collect</h2>
-        <ul>
-          <li><strong>Information you give us.</strong> When you send an inquiry through our contact form, we receive your name, email address, company (if you provide one) and the contents of your message. Nothing on that form is required beyond what we need to reply.</li>
-          <li><strong>Booking information.</strong> If you book a call, the appointment is handled by Google Calendar's appointment scheduling. The details you enter there are processed by Google, not collected by us directly.</li>
-          <li><strong>Technical information.</strong> Our host records standard server logs, such as IP address and browser type, for security and reliability. We do not use these to build a profile of you.</li>
-        </ul>
-        <p>We set no advertising cookies, run no analytics product, and do not sell or rent personal information to anyone. There is no tracking pixel on this site.</p>
+            <section class="studio-section">
+              <h2 class="studio-section__heading">Information we collect</h2>
+              <div class="studio__body">
+                <p>
+                  When you submit a project brief on our Contact page or email us directly, we collect your name, work email address, organization name, selected project scope, budget range, timeline, and project notes.
+                </p>
+                <p>
+                  We do not run third-party advertising trackers, behavioral profiling scripts, or sell your data to any third party.
+                </p>
+              </div>
+            </section>
 
-        <h2>Why we use it</h2>
-        <p>We use what you send us to reply to your inquiry, to arrange and deliver work, and to keep proper records of our business dealings. When you contact us we rely on your consent. For keeping records and running the studio we rely on our legitimate interest, and on our legal obligation to retain certain business records.</p>
-
-        <h2>Who we share it with</h2>
-        <p>We use a small number of service providers who process data on our behalf: our website host, our database and file storage provider, our form delivery provider, and Google for appointment scheduling. They act on our instructions and may not use your information for their own purposes. We share nothing with anyone else unless the law requires it.</p>
-
-        <h2>Where it is stored</h2>
-        <p>Some of these providers store data outside Kenya. That means your information may be transferred to and processed in other countries. We use established providers who offer contractual protections for such transfers, and we keep the amount of personal data we send them to the minimum the service needs.</p>
-
-        <h2>How long we keep it</h2>
-        <p>Inquiries that do not turn into work are deleted once it is clear nothing is proceeding, and in any case within two years. Project correspondence and records are kept for the life of the project and then for as long as our tax and business record obligations require, after which they are deleted.</p>
-
-        <h2>Keeping it safe</h2>
-        <p>Access to our systems is limited to people who need it and is protected by individual accounts and passwords. The site is served over an encrypted connection. No system is perfect, and we will tell you promptly if a breach affects your information.</p>
-
-        <h2>Your rights</h2>
-        <p>Under the Data Protection Act, 2019, you have the right to ask what personal data we hold about you, to have it corrected or deleted, to object to how we use it, to ask us to restrict its use, to receive a copy in a portable form, and to withdraw consent at any time.</p>
-        <p>To make a request, contact us through our <a href="/contact">contact page</a>. We will respond within the timeframe the Act requires. If you are not satisfied with our answer, you may complain to the Office of the Data Protection Commissioner.</p>
-
-        <h2>Children</h2>
-        <p>This site is aimed at businesses and organisations. We do not knowingly collect personal information from children. If you believe a child has sent us information, contact us and we will delete it.</p>
-
-        <h2>Client work and portfolio</h2>
-        <p>We show work we have produced for clients on this website. If you are a client and would like a project removed, contact us and we will take it down.</p>
-
-        <h2>Changes</h2>
-        <p>If we change this policy we will update the date at the top of this page.</p>
+            <section class="studio-section">
+              <h2 class="studio-section__heading">How we use and store data</h2>
+              <div class="studio__body">
+                <p>
+                  Inquiry submissions are stored securely in our studio database solely to evaluate your project, prepare proposals, and communicate with you. You may request access to, correction of, or deletion of your inquiry record at any time via our <a href="/contact">Contact page</a>.
+                </p>
+              </div>
+            </section>
+          </article>
         </div>
       </main>
     </div>
